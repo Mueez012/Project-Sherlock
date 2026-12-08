@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Snapshot } from "@/lib/api/investigations";
+import { INVESTIGATION_LIMITS, type Snapshot } from "@/lib/api/investigations";
 import { readLink, saveLink } from "@/lib/investigationStore";
 import type { AnalysisResult } from "@/types/analysis";
 
@@ -27,7 +27,8 @@ describe("InvestigationSection", () => {
     render(<InvestigationSection result={result} onShowSentences={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: /investigate these 1 indicators/i }));
     expect(await screen.findByRole("group", { name: /indicator graph/i })).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls[0].init?.body))).toEqual({ text: result.document.text, source: "report.pdf" });
+    expect(JSON.parse(String(api.calls[0].init?.body))).toEqual({
+      text: result.document.text, source: "report.pdf", limits: INVESTIGATION_LIMITS });
     expect(readLink(result.id)).toEqual({ runId: created.run.id });
   });
 
