@@ -1,0 +1,371 @@
+{
+  "description": "Synthetic fixture data generated through the actual Hub and IOC HTTP routes; no live provider calls.",
+  "documentation_date": "2026-11-11",
+  "redactions": {
+    "export-response.json": [
+      "run.replay.manifest: absolute server path replaced"
+    ]
+  },
+  "captures": [
+    {
+      "name": "create",
+      "method": "POST",
+      "path": "/api/investigations",
+      "openapi_path": "/api/investigations",
+      "status": 201,
+      "request_file": "create-request.json",
+      "response_file": "create-response.json",
+      "request_headers": {
+        "Idempotency-Key": "1dc4f64799a5497c935594309cc7040c"
+      },
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/95197a67191b4c67a85b4637172f23d9"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "methods",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/nodes/e124110e6ed903393fb178c54d8b0b56/methods",
+      "openapi_path": "/api/investigations/{run_id}/nodes/{node_id}/methods",
+      "status": 200,
+      "request_file": null,
+      "response_file": "methods-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/NodeMethods"
+      }
+    },
+    {
+      "name": "methodless",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/nodes/1ccbc4fb258c050bfd7459ccc75139ab/methods",
+      "openapi_path": "/api/investigations/{run_id}/nodes/{node_id}/methods",
+      "status": 200,
+      "request_file": null,
+      "response_file": "methodless-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/NodeMethods"
+      }
+    },
+    {
+      "name": "step",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps",
+      "openapi_path": "/api/investigations/{run_id}/steps",
+      "status": 201,
+      "request_file": "step-request.json",
+      "response_file": "step-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps/ca20fcf9a7bb4d659a367ffbb7e654de"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/StepExecution"
+      }
+    },
+    {
+      "name": "nonadmitted-step",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps",
+      "openapi_path": "/api/investigations/{run_id}/steps",
+      "status": 201,
+      "request_file": "nonadmitted-step-request.json",
+      "response_file": "nonadmitted-step-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps/1eba5e90d0fd4003a99772651092dc81"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/StepExecution"
+      }
+    },
+    {
+      "name": "snapshot",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9",
+      "openapi_path": "/api/investigations/{run_id}",
+      "status": 200,
+      "request_file": null,
+      "response_file": "snapshot-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "history",
+      "method": "GET",
+      "path": "/api/investigations?limit=50&offset=0&status=ready",
+      "openapi_path": "/api/investigations",
+      "status": 200,
+      "request_file": null,
+      "response_file": "history-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationList"
+      }
+    },
+    {
+      "name": "step-replay",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps",
+      "openapi_path": "/api/investigations/{run_id}/steps",
+      "status": 200,
+      "request_file": "step-replay-request.json",
+      "response_file": "step-replay-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps/ca20fcf9a7bb4d659a367ffbb7e654de"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/StepExecution"
+      }
+    },
+    {
+      "name": "step-detail",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps/ca20fcf9a7bb4d659a367ffbb7e654de?include_snapshots=true",
+      "openapi_path": "/api/investigations/{run_id}/steps/{step_id}",
+      "status": 200,
+      "request_file": null,
+      "response_file": "step-detail-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/StepDetail"
+      }
+    },
+    {
+      "name": "resume",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/resume",
+      "openapi_path": "/api/investigations/{run_id}/resume",
+      "status": 200,
+      "request_file": "resume-request.json",
+      "response_file": "resume-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "stale-revision",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/steps",
+      "openapi_path": "/api/investigations/{run_id}/steps",
+      "status": 409,
+      "request_file": "stale-revision-request.json",
+      "response_file": "stale-revision-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/ApiError"
+      }
+    },
+    {
+      "name": "validation-error",
+      "method": "POST",
+      "path": "/api/investigations",
+      "openapi_path": "/api/investigations",
+      "status": 422,
+      "request_file": "validation-error-request.json",
+      "response_file": "validation-error-response.json",
+      "request_headers": {
+        "Idempotency-Key": "29137d4c273147eb8d401668ffe8f092"
+      },
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/ApiError"
+      }
+    },
+    {
+      "name": "not-found",
+      "method": "GET",
+      "path": "/api/investigations/9f68accf129b4af7a589156b8c6dccf9",
+      "openapi_path": "/api/investigations/{run_id}",
+      "status": 404,
+      "request_file": null,
+      "response_file": "not-found-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/ApiError"
+      }
+    },
+    {
+      "name": "service-unavailable",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9",
+      "openapi_path": "/api/investigations/{run_id}",
+      "status": 503,
+      "request_file": null,
+      "response_file": "service-unavailable-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ApiError"
+          },
+          {
+            "$ref": "#/components/schemas/HubUnavailable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "method": "POST",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/close",
+      "openapi_path": "/api/investigations/{run_id}/close",
+      "status": 200,
+      "request_file": "close-request.json",
+      "response_file": "close-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "export",
+      "method": "GET",
+      "path": "/api/investigations/95197a67191b4c67a85b4637172f23d9/export?include_evidence=true",
+      "openapi_path": "/api/investigations/{run_id}/export",
+      "status": 200,
+      "request_file": null,
+      "response_file": "export-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json",
+        "content-disposition": "attachment; filename=\"investigation-95197a67191b4c67a85b4637172f23d9.json\""
+      },
+      "response_schema": {}
+    },
+    {
+      "name": "creation-replay",
+      "method": "POST",
+      "path": "/api/investigations",
+      "openapi_path": "/api/investigations",
+      "status": 200,
+      "request_file": "creation-replay-request.json",
+      "response_file": "creation-replay-response.json",
+      "request_headers": {
+        "Idempotency-Key": "1dc4f64799a5497c935594309cc7040c"
+      },
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/95197a67191b4c67a85b4637172f23d9"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "failed-create",
+      "method": "POST",
+      "path": "/api/investigations",
+      "openapi_path": "/api/investigations",
+      "status": 201,
+      "request_file": "failed-create-request.json",
+      "response_file": "failed-create-response.json",
+      "request_headers": {
+        "Idempotency-Key": "b233e8ec94a646caae02adfbcd03e9af"
+      },
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/b2a47f288d9d47c185826a90117508b5"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "challenge-create",
+      "method": "POST",
+      "path": "/api/investigations",
+      "openapi_path": "/api/investigations",
+      "status": 201,
+      "request_file": "challenge-create-request.json",
+      "response_file": "challenge-create-response.json",
+      "request_headers": {
+        "Idempotency-Key": "94a805e699684d869c2318fd8d12d838"
+      },
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/af6ce8dfb9fa45119faeaa9c54a13d1d"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    },
+    {
+      "name": "provider-failure",
+      "method": "POST",
+      "path": "/api/investigations/af6ce8dfb9fa45119faeaa9c54a13d1d/steps",
+      "openapi_path": "/api/investigations/{run_id}/steps",
+      "status": 201,
+      "request_file": "provider-failure-request.json",
+      "response_file": "provider-failure-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json",
+        "location": "/api/investigations/af6ce8dfb9fa45119faeaa9c54a13d1d/steps/c96b80bd24c64ba3a9f2728533b768fa"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/StepExecution"
+      }
+    },
+    {
+      "name": "cancel",
+      "method": "POST",
+      "path": "/api/investigations/af6ce8dfb9fa45119faeaa9c54a13d1d/close",
+      "openapi_path": "/api/investigations/{run_id}/close",
+      "status": 200,
+      "request_file": "cancel-request.json",
+      "response_file": "cancel-response.json",
+      "request_headers": {},
+      "response_headers": {
+        "content-type": "application/json"
+      },
+      "response_schema": {
+        "$ref": "#/components/schemas/InvestigationSnapshot"
+      }
+    }
+  ]
+}

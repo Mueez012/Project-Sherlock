@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "run": {
+        "id": "95197a67191b4c67a85b4637172f23d9",
+        "status": "ready",
+        "mode": "replay",
+        "policy": "manual-selection/paper-admission-v1",
+        "config": {
+          "max_steps": 20,
+          "max_nodes": 1000,
+          "max_seconds": 600.0,
+          "max_pages": 2,
+          "max_outputs": 1000,
+          "mode": "replay"
+        },
+        "graph_revision": 3,
+        "created_at": "2026-11-24T05:01:33.805381+00:00",
+        "updated_at": "2026-11-24T05:01:34.452189+00:00",
+        "elapsed_seconds": 0.5937464749999817,
+        "stop_reason": "",
+        "diagnostics": [],
+        "extraction_options": {
+          "include_references": false,
+          "extended_types": false
+        },
+        "algorithm": null,
+        "dataset": null
+      },
+      "report": {
+        "id": "34345caf9a48461db4c8df6206bdadbb",
+        "source": "synthetic-example.txt",
+        "sha256": "ed2b6404d5fec9c422d77d0c0382e3cbceee259efefae70ad219096ebf1a6363"
+      },
+      "counts": {
+        "nodes": 4,
+        "edges": 2,
+        "steps": 2
+      }
+    }
+  ],
+  "limit": 50,
+  "offset": 0,
+  "total": 1
+}

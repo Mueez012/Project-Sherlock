@@ -1,0 +1,33 @@
+# raw data and generated outputs are never committed; the cleaned datasets in datasets/ are the one exception
+/raw/
+/ThreatMAMBA/
+/phase1_out/
+/data/
+/artifacts/
+enterprise-attack-*.json
+/models/*
+!/models/manifest.json
+*.pt
+# environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+junit.xml
+node_modules/
+.env
+# service and frontend outputs (checkpoints come from GitHub Release assets)
+services/ttp/runs/
+services/ttp/reports/
+services/ioc/data/
+services/ioc/output/
+*.egg-info/
+frontend/.next/
+# infra state can hold secrets
+infra/**/.terraform/
+infra/**/*.tfstate*
+infra/**/*.tfvars
+!infra/**/*.tfvars.example
