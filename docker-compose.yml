@@ -6,7 +6,8 @@
 # Modes:    the defaults below are stub (CI starts only `app`); .env switches a module to real (see .env.example).
 #           The hub does not wait for the services: it reports them as down until they are healthy.
 # Models:   the one-shot `models` service downloads the model bundle (models/manifest.json, SHA-256 checked) into the
-#           ttp-models volume on the first start (about 1.4 GB); later starts reuse it. `ttp` starts once it is done.
+#           ttp-models volume on the first start; later starts reuse it. `ttp` and `ioc` start once it is done
+#           (TTP model, attribution model, SecureBERT for the IOC vectors and the attribution pool).
 services:
   app:            # the hub
     image: ${TM_IMAGE:-threatmamba:local}
@@ -20,6 +21,9 @@ services:
       TM_TTP_URL: http://ttp:8001
       TM_IOC_URL: http://ioc:8002
       TM_IOC_EXTENDED_TYPES: ${TM_IOC_EXTENDED_TYPES:-false}
+      TM_IOC_HUNT: ${TM_IOC_HUNT:-true}                    # IOCHunter (Algorithm 1) on every analysed report
+      TM_IOC_HUNT_MAX_LOOKUPS: ${TM_IOC_HUNT_MAX_LOOKUPS:-60}
+      TM_IOC_HUNT_TIMEOUT_S: ${TM_IOC_HUNT_TIMEOUT_S:-1800}  # keep below the website's proxy timeout (40 min)
     restart: unless-stopped
 
   models:         # one-shot: downloads and checks the model bundle into the ttp-models volume, then exits
@@ -42,6 +46,8 @@ services:
     environment:
       TTP_API_BUNDLE_DIR: /models/ttp-v3
       TTP_API_DEVICE: cpu
+      TTP_API_CTA_DIR: /models/cta-v3
+      TTP_API_SENTENCE_ENCODER: /models/securebert-base
     volumes:
       - ttp-models:/models:ro
     depends_on:
@@ -61,6 +67,10 @@ services:
       IOC_HUNTER_LLM_MODEL: ${IOC_HUNTER_LLM_MODEL:-openai/gpt-oss-120b}
     volumes:
       - ioc-data:/data
+      - ttp-models:/models:ro                  # SecureBERT (/models/securebert-base) for POST /v1/encode
+    depends_on:
+      models:
+        condition: service_completed_successfully
     init: true
     shm_size: "1gb"
     restart: unless-stopped

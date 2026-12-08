@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,   // no floating dev badge (it covered content in screenshots)
   experimental: {
-    // Real models can take minutes on a long report; the proxy's default timeout is 30 s.
-    proxyTimeout: 600_000,
+    // Real models can take minutes on a long report, and IOCHunter may hunt for up to the hub's TM_IOC_HUNT_TIMEOUT_S
+    // (30 min by default); the proxy's default timeout is 30 s. 40 min, so the hub always answers first.
+    proxyTimeout: 2_400_000,
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }];
