@@ -19,7 +19,7 @@ from ttp_api import errors
 from ttp_api.attack_catalog import load_catalog
 from ttp_api.config import Settings
 from ttp_api.jobs import InMemoryJobStore, JobRunner, SQLiteJobStore
-from ttp_api.routes import analyses, meta, predict
+from ttp_api.routes import analyses, attribute, graph, meta, predict
 
 log = logging.getLogger("ttp_api")
 DESCRIPTION = """
@@ -77,6 +77,9 @@ def create_app(settings: Settings | None = None, predictor=None) -> FastAPI:
     app.include_router(meta.router, prefix="/api/v1")
     app.include_router(analyses.router, prefix="/api/v1")
     app.include_router(predict.router, prefix="/api/v1")    # the hub's call
+    app.include_router(graph.router, prefix="/api/v1")      # the hub's call for the CSKG
+    app.include_router(attribute.router, prefix="/api/v1")  # the hub's call for attribution (paper III-B)
+    app.include_router(attribute.router, prefix="/api/v1")  # the hub's call for attribution (paper III-B)
     return app
 
 

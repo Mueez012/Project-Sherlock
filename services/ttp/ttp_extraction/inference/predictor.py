@@ -203,6 +203,39 @@ class TTPPredictor:
         with self._lock:
             return self._predict(sentences, batch_size, progress_cb)
 
+    def member_outputs(self, sentences: list[str], member: int = 0, batch_size: int = 32
+                       ) -> tuple[np.ndarray, np.ndarray]:
+        """ONE member's Eq. 5 probabilities Y (N, L) and Eq. 4 label vectors T (N, L, D), rows in input order.
+
+        The CSKG needs Y and T from the same model (Eq. 6), so the ensemble average is not used here.
+        """
+        with self._lock:
+            return self._member_outputs(sentences, member, batch_size)
+
+    @torch.inference_mode()
+    def _member_outputs(self, sentences: list[str], member: int, batch_size: int) -> tuple[np.ndarray, np.ndarray]:
+        from ttp_extraction.preprocessing.tokenization import encode
+
+        if self.model_type != "finetuned_e2e":
+            raise BundleError("member outputs are implemented for finetuned_e2e bundles")
+        head, encoder = self.members[member]
+        n = len(sentences)
+        Y = np.zeros((n, len(self.labels)), dtype=np.float32)
+        T = np.zeros((n, len(self.labels), 0), dtype=np.float32)
+        order = np.argsort(self.token_lengths(sentences), kind="stable") if n else np.zeros(0, dtype=int)
+        for start in range(0, n, batch_size):
+            idx = order[start : start + batch_size]
+            batch = encode(self.tokenizer, [sentences[i] for i in idx], self.max_length)
+            ids = torch.from_numpy(batch["input_ids"]).to(self.device)
+            mask = torch.from_numpy(batch["attention_mask"]).to(self.device)
+            out = head(encoder(input_ids=ids, attention_mask=mask).last_hidden_state, mask.bool())
+            rep = out["label_repr"].float().cpu().numpy()
+            if T.shape[-1] == 0:
+                T = np.zeros((n, *rep.shape[1:]), dtype=np.float32)
+            Y[idx] = out["probabilities"].float().cpu().numpy()
+            T[idx] = rep
+        return Y, T
+
     @torch.inference_mode()
     def _predict(self, sentences: list[str], batch_size: int,
                  progress_cb: Callable[[int, int], None] | None) -> np.ndarray:

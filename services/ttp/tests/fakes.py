@@ -64,3 +64,12 @@ class FakePredictor:
             if progress_cb:
                 progress_cb(min(start + batch_size, len(sentences)), len(sentences))
         return probs
+
+    def member_outputs(self, sentences, member=0, batch_size=32):
+        """Y as predict(); T[i, l] = (sentence number + 1, label column) so averages are easy to check."""
+        Y = self.predict(sentences, batch_size)
+        T = np.zeros((len(sentences), len(LABELS), 2), dtype=np.float32)
+        for i in range(len(sentences)):
+            T[i, :, 0] = i + 1
+            T[i, :, 1] = np.arange(len(LABELS))
+        return Y, T

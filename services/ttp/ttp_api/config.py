@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     # final model: 2-model fine-tuned ensemble retrained on datasets/d1_model_ready, in the repo-root
     # models/ folder (git-ignored); the container sets /models/ttp-v3
     bundle_dir: Path = ROOT / ".." / ".." / "models" / "ttp-v3"
+    # trained CTA (attribution) model, paper III-B: the graph-model opinion pool + word classifier ([ours],
+    # cta.export_pool, models/cta-v3-graphpool). Earlier bundles stay usable: models/cta-v2-fusion (one graph model
+    # + word classifier) and models/cta-v1 (the paper-only model). The container sets /models/cta-v3-graphpool
+    cta_dir: Path | None = ROOT / ".." / ".." / "models" / "cta-v3-graphpool"
+    # unchanged SecureBERT for the pool's sentence vectors (extension B); the container sets /models/securebert-base
+    sentence_encoder: Path | None = ROOT / ".." / ".." / "models" / "securebert-base"
     catalog_path: Path = ROOT / "data" / "attack" / "catalog-v14.json"
     device: str = "cpu"                       # TTP_API_DEVICE=cuda when the GPU is not busy training
     torch_threads: int | None = None          # None = all CPU cores

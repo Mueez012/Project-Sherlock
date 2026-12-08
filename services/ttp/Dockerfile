@@ -20,13 +20,14 @@ RUN python -m nltk.downloader -d /usr/local/share/nltk_data punkt_tab
 
 COPY ttp_extraction ./ttp_extraction
 COPY ttp_api ./ttp_api
+COPY cta ./cta
 COPY data ./data
 COPY artifacts ./artifacts
 
 RUN useradd --create-home --uid 10001 ttp
 USER ttp
 
-ENV TTP_API_BUNDLE_DIR=/models/ttp-v3 TTP_API_DEVICE=cuda TTP_API_JOB_STORE=memory
+ENV TTP_API_BUNDLE_DIR=/models/ttp-v3 TTP_API_CTA_DIR=/models/cta-v3-graphpool TTP_API_SENTENCE_ENCODER=/models/securebert-base TTP_API_DEVICE=cuda TTP_API_JOB_STORE=memory
 EXPOSE 8001
 HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=5 \
   CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/api/v1/health', timeout=4)"]

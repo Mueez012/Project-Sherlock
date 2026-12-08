@@ -7,3 +7,4 @@ reports
 nltk_data
 **/tests
 *.log
+data/attack/stix
