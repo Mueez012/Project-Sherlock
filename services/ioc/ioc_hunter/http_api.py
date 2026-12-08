@@ -27,7 +27,7 @@ import threading
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -135,8 +135,9 @@ def hunt_max_seconds() -> float:
     return float(os.environ.get("IOC_HUNTER_MAX_SECONDS", "1800"))
 
 
-def run_hunt(req: HuntRequest, max_seconds: float, on_step=None) -> dict:
-    """Algorithm 1 over the report's IOCs, answered with the hub's node ids. on_step gets every step as it happens."""
+def run_hunt(req: HuntRequest, max_seconds: float, on_step=None, should_stop=None) -> dict:
+    """Algorithm 1 over the report's IOCs, answered with the hub's node ids. on_step gets every step as it happens;
+    should_stop ends the hunt early (see algorithm1.hunt)."""
     from .algorithm1 import GroqSelector, hunt, key
 
     given, iocs = {}, []
@@ -156,7 +157,7 @@ def run_hunt(req: HuntRequest, max_seconds: float, on_step=None) -> dict:
         on_step(step)
 
     g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups, max_seconds=max_seconds,
-             wait_budget=False, on_step=named if on_step else None)
+             wait_budget=False, on_step=named if on_step else None, should_stop=should_stop)
     ids = {n["id"]: given.get(n["id"], n["id"]) for n in g["nodes"]}
     hunted = [{"id": n["id"], "type": n["type"], "value": n["value"], "context": n["context"][:8],
                "hunted_by": n["origin"].removeprefix("hunted:")} for n in g["nodes"] if n["origin"] != "report"]
@@ -179,27 +180,41 @@ class HuntStreamRequest(HuntRequest):
 
 
 @app.post("/v1/hunt/stream")
-def hunt_stream(req: HuntStreamRequest) -> StreamingResponse:
+def hunt_stream(req: HuntStreamRequest, request: Request) -> StreamingResponse:
     """The same hunt as /v1/hunt, reported while it runs, as JSON lines:
     {"event": "start", ...}, then {"event": "step", ...} for every step Algorithm 1 records (and for each LLM
-    rating call), then {"event": "done", ...} with /v1/hunt's answer, or {"event": "error", "detail": ...}."""
+    rating call), then {"event": "done", ...} with /v1/hunt's answer, or {"event": "error", "detail": ...}.
+    When the reader goes away (page closed, "stop watching"), the hunt stops before its next lookup."""
     budget = min(req.max_seconds or hunt_max_seconds(), hunt_max_seconds())
     events: queue.Queue = queue.Queue()
+    gone = threading.Event()                          # set when nobody reads the stream any more
 
     def work() -> None:
         try:
             events.put({"event": "start", "iocs": len(req.iocs), "max_seconds": budget, "max_lookups": req.max_lookups})
-            result = run_hunt(req, budget, on_step=lambda step: events.put({"event": "step", **step}))
+            result = run_hunt(req, budget, on_step=lambda step: events.put({"event": "step", **step}),
+                              should_stop=gone.is_set)
             events.put({"event": "done", **result})
         except Exception as exc:                      # no GROQ_API_KEY, Groq unreachable, or a bug: say so in the stream
             events.put({"event": "error", "detail": str(exc) or type(exc).__name__})
         finally:
             events.put(None)
 
-    def lines():
+    async def lines():
         threading.Thread(target=work, daemon=True).start()
-        while (event := events.get()) is not None:
-            yield json.dumps(event, ensure_ascii=False) + "\n"
+        try:
+            while True:
+                try:
+                    event = await asyncio.to_thread(events.get, True, 1.0)
+                except queue.Empty:                   # a quiet second: is the reader still there?
+                    if await request.is_disconnected():
+                        break
+                    continue
+                if event is None:
+                    break
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        finally:
+            gone.set()                                # also when the server cancels this stream on a disconnect
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 

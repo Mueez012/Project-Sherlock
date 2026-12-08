@@ -361,3 +361,35 @@ def test_hunt_stream_is_a_503_in_stub_mode_or_when_the_ioc_service_is_down(monke
     monkeypatch.setenv("TM_IOC_URL", NOBODY)
     r = client.post("/api/hunt/stream", json=body)
     assert r.status_code == 503 and r.json()["detail"].startswith("ioc service unavailable")
+
+
+def test_hunt_stream_closes_the_ioc_services_stream_as_soon_as_the_reader_leaves():
+    """The reader of /api/hunt/stream goes away mid-hunt: the stream from the IOC service is closed right then (that
+    is what tells the service to stop hunting), also while something else still holds on to it."""
+    import asyncio
+    import time
+
+    from threatmamba.api.main import _RelayedStream
+
+    closed = []
+
+    def lines():
+        try:
+            while True:  # a hunt that never ends by itself
+                time.sleep(0.01)
+                yield b'{"event": "step"}\n'
+        finally:
+            closed.append(True)
+
+    source = lines()  # kept here on purpose: closing must not wait for Python to drop the last reference
+
+    async def receive():
+        await asyncio.sleep(0.05)
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        pass
+
+    scope = {"type": "http", "asgi": {"spec_version": "2.3"}}
+    asyncio.run(_RelayedStream(source, media_type="application/x-ndjson")(scope, receive, send))
+    assert closed == [True]

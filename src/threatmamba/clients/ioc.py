@@ -156,8 +156,9 @@ class IOCServiceExtractor:
             try:
                 yield from response.iter_bytes()
             except httpx.HTTPError as e:
-                yield json.dumps({"event": "error", "detail": f"connection to the IOC service lost: {e}"}).encode()
-                yield b"\n"
+                # the connection can drop in the middle of a line: end that line first, so this one stays readable
+                lost = {"event": "error", "detail": f"connection to the IOC service lost: {e}"}
+                yield b"\n" + json.dumps(lost).encode() + b"\n"
             finally:
                 response.close()
                 client.close()

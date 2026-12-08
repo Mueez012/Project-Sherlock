@@ -205,6 +205,22 @@ async def analyze_file(file: UploadFile) -> AnalyzeResponse:
     return await run_in_threadpool(_analyze_text, doc.text, doc.page_of, doc.declared_ttps, doc.warnings, doc.regions)
 
 
+class _RelayedStream(StreamingResponse):
+    """A stream passed on from a service. When the reader goes away (page closed, "stop watching") the connection to
+    the service is closed straight away, so the service sees it and stops its work; left to Python's clean-up, that
+    connection stays open and the hunt runs on with nobody reading."""
+
+    def __init__(self, source, **kwargs) -> None:
+        super().__init__(source, **kwargs)
+        self._source = source
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._source.close()
+
+
 @app.post("/api/hunt/stream")
 def hunt_stream(req: HuntRequest) -> StreamingResponse:
     """IOCHunter (paper Algorithm 1) on a report's indicators, reported while it runs: the IOC service's JSON lines
@@ -219,7 +235,7 @@ def hunt_stream(req: HuntRequest) -> StreamingResponse:
         )
     except ServiceError as e:
         raise _service_error(e) from e
-    return StreamingResponse(lines, media_type="application/x-ndjson")
+    return _RelayedStream(lines, media_type="application/x-ndjson")
 
 
 @app.get("/", include_in_schema=False)

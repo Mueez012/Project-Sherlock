@@ -100,3 +100,16 @@ def test_on_step_reports_every_step_live_and_changes_nothing():
     assert [s for s in seen if "rating" not in s] == [
         {**a, **{k: b[k] for k in ("cached", "found", "matched") if k in b}}
         for a, b in zip(live["steps"], [s for s in seen if "rating" not in s])]
+
+
+def test_should_stop_ends_the_hunt_before_the_next_lookup_and_keeps_the_graph():
+    answers = {("evil.example", "rapiddns.domain_to_ipv4"): [("ipv4", "192.0.2.10")]}
+    iocs = [IOC("evil.example", "domain"), IOC("other.example", "domain"), IOC("192.0.2.10", "ipv4")]
+    client = FakeClient(answers)
+    g = hunt(iocs, client, FakeSelector({"rapiddns.domain_to_ipv4"}), log=lambda _: None,
+             should_stop=lambda: bool(client.calls))                       # the caller leaves after the first lookup
+    assert g["stopped"] == "stopped by the caller"
+    assert client.calls == [("evil.example", "rapiddns.domain_to_ipv4")]    # other.example is never looked up
+    assert g["edges"] and len(g["nodes"]) == 3                              # what that lookup found is kept
+    g = hunt(iocs, FakeClient(answers), FakeSelector({"rapiddns.domain_to_ipv4"}), should_stop=lambda: False)
+    assert g["stopped"] == "" and g["edges"]

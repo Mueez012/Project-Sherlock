@@ -56,6 +56,10 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "openai/gpt-oss-120b"     # [Ours] Groq has no DeepSeek-R1-70B; the closest open reasoning model
 
 
+class Stopped(Exception):
+    """The caller asked the hunt to stop (should_stop returned True): what was found so far is kept."""
+
+
 class OutOfTime(Exception):
     """The hunt's time budget ran out."""
 
@@ -213,12 +217,20 @@ def unhuntable(ioc_type: str, value: str) -> str:
 
 
 def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_seconds: float | None = None,
-         wait_budget: bool = True, log=print, on_step=None) -> dict:
+         wait_budget: bool = True, log=print, on_step=None, should_stop=None) -> dict:
     """wait_budget=False (the website): a used-up daily budget skips the lookup instead of waiting for tomorrow.
     max_seconds: stop hunting after this long and return the graph found so far (None: no time limit).
     on_step: called with every step as it is recorded (the website's live log); a lookup step also carries its
-    first outputs and the candidates they matched. It changes nothing about the hunt."""
+    first outputs and the candidates they matched. It changes nothing about the hunt.
+    should_stop: asked before every LLM call, lookup and wait; when it returns True the hunt ends like a used-up time
+    budget and returns the graph found so far (the website: nobody is reading the live log any more)."""
     deadline = None if max_seconds is None else time.monotonic() + max_seconds
+
+    def check(wait: float = 0.0) -> None:
+        if should_stop is not None and should_stop():
+            raise Stopped
+        check_time(deadline, wait)
+
     if hasattr(selector, "deadline"):
         selector.deadline = deadline
     nodes: dict[str, dict] = {}
@@ -274,7 +286,7 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                           "context": " ".join(nodes[x]["context"])[:300],
                           "methods": [m["Method"] for m in method_table(nodes[x]["type"])],
                           "method_info": method_table(nodes[x]["type"])} for x in need]
-                check_time(deadline)
+                check()
                 if on_step is not None:
                     on_step({"rating": len(items), "model": getattr(selector, "model", "")})
                 got = selector.rate(items)
@@ -296,13 +308,13 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                         record({"ioc": o_id, "round": t, "method": m, "error": "source_paused"})
                         memo[(o_id, m)], fresh = None, False
                     while fresh:
-                        check_time(deadline)
+                        check()
                         try:
                             memo[(o_id, m)] = client.lookup_detailed(ioc, m)          # line 25
                             break
                         except LookupError as exc:
                             if exc.status == "budget_exhausted" and wait_budget:
-                                check_time(deadline, until_next_day())
+                                check(until_next_day())
                                 log(f"daily budget reached ({exc}); waiting for the next UTC day")
                                 wait_for_budget(exc)
                                 continue
@@ -315,7 +327,7 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                                     STRIKES[source] = 0                     # leave it alone, carry on with the others
                                     log(f"{source} answered 429; paused until {time.ctime(PAUSED[source])}")
                                 else:
-                                    check_time(deadline, wait)
+                                    check(wait)
                                     time.sleep(wait)
                                     continue
                             memo[(o_id, m)] = None
@@ -349,6 +361,9 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                     break
     except OutOfTime:                                   # the time budget: keep what was found so far
         stopped = "time budget used up"
+        log(f"hunting stopped: {stopped}")
+    except Stopped:
+        stopped = "stopped by the caller"
         log(f"hunting stopped: {stopped}")
     return {"nodes": list(nodes.values()), "edges": list(edges.values()), "steps": steps,
             "history": {"tried": tried, "coverage": cover}, "lookups": lookups, "stopped": stopped,

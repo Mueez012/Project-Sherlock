@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 from threatmamba.clients import IOCServiceExtractor, ServiceError
+from threatmamba.contracts import IOC
 
 FIXTURE = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "ioc_extract_response.json").read_text(encoding="utf-8")
@@ -128,3 +129,20 @@ def test_unreachable_service_is_a_service_error():
 def test_health_reports_ok_or_down():
     assert _client(lambda r: httpx.Response(200, json={"status": "ok"})).health() == "ok"
     assert _client(lambda r: httpx.Response(503)).health() == "down"
+
+
+def test_hunt_stream_keeps_the_lost_connection_line_readable_when_a_line_was_cut():
+    """The IOC service dies in the middle of a line: the error must start on a line of its own, so it still parses."""
+
+    class Cut(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b'{"event": "start", "iocs": 1}\n{"event": "step", "io'
+            raise httpx.ReadError("connection reset")
+
+    lines = _client(lambda r: httpx.Response(200, stream=Cut())).hunt_stream(
+        [("a", IOC(type="domain", value="evil.example"))]
+    )
+    text = b"".join(lines).decode()
+    last = json.loads([line for line in text.splitlines() if line][-1])
+    assert last["event"] == "error" and "connection to the IOC service lost" in last["detail"]
+    assert json.loads(text.splitlines()[0]) == {"event": "start", "iocs": 1}
