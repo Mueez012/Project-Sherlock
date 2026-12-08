@@ -1,0 +1,16 @@
+# The guided demo site (frontend-demo/) on port 3001, next to the main site on port 3000. Both use the same hub.
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build web-demo
+# docker-compose.yml is not changed by this file; without -f docker-compose.demo.yml nothing here runs.
+services:
+  web-demo:
+    image: ${WEB_DEMO_IMAGE:-threatmamba-web-demo:local}
+    build:
+      context: ./frontend-demo
+      args:
+        API_ORIGIN: http://app:8000
+    ports:
+      - "${WEB_DEMO_PORT:-3001}:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
