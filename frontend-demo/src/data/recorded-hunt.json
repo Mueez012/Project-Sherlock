@@ -1,1 +1,71 @@
-null
+{
+ "recorded_at": "2026-12-08T14:38:04.845Z",
+ "report": "d2-110916.txt",
+ "budget_seconds": 120,
+ "events": [
+  {
+   "at": 0,
+   "event": {
+    "event": "start",
+    "iocs": 42,
+    "max_seconds": 120,
+    "max_lookups": 60
+   }
+  },
+  {
+   "at": 0,
+   "event": {
+    "event": "step",
+    "rating": 42,
+    "model": "openai/gpt-oss-120b"
+   }
+  },
+  {
+   "at": 107.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "status": "ok",
+    "outputs": 3,
+    "admitted": false,
+    "lookup_id": "45399be29a2648919e934b21a1879219",
+    "cached": false,
+    "found": [
+     "IOC:email:abuse@web.com",
+     "IOC:email:36o03s2cq6gee9gti0gvn7qhin@domaindiscreet.com",
+     "IOC:email:04m608e3i6igs8bq008vrfht10@domaindiscreet.com"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 141.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "status": "empty",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "41b334ccd771459ca07937c581927c6d",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 141.8,
+   "event": {
+    "event": "done",
+    "hunted": [],
+    "edges": [],
+    "lookups": 2,
+    "llm_model": "openai/gpt-oss-120b",
+    "stopped": "time budget used up"
+   }
+  }
+ ]
+}

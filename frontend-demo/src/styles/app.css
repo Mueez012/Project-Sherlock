@@ -144,7 +144,7 @@
   gap: var(--space-3) var(--space-6);
 }
 
-.link-button {
+.sheet .link-button {
   padding: 0;
   border: 0;
   background: none;
@@ -534,3 +534,9 @@
   .case-facts { display: none; }
   .case-name { margin-right: auto; }
 }
+
+/* the lookup result: a tint says "admitted" or "problem", not a stripe down the side */
+.app .step-result { border-left: 1px solid var(--border); background: var(--highlight); }
+.app .step-result.problem { border-left-color: var(--border); background: var(--surface-raised); }
+.app .kg-quote { padding-left: 0; border-left: 0; font-family: var(--font-doc); }
+.app .eyebrow { color: var(--text-muted); letter-spacing: 0; text-transform: none; }
