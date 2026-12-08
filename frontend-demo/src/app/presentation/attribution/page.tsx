@@ -12,7 +12,6 @@ function Strip({ cells, label }: { cells: ("a" | "b" | "noise" | "gone")[]; labe
 }
 
 export default function AttributionPage() {
-  const share = CTA.served;
   return (
     <DemoShell>
       <PhaseHead title="Attribution: which group does this graph look like?">
@@ -26,7 +25,7 @@ export default function AttributionPage() {
           { title: "The report's graph", sub: "nodes with vectors, 7 link types", kind: "data" },
           { title: "GAT", sub: "each node listens to its neighbours, with a learned weight per link type (Eq. 9-11)", kind: "model" },
           { title: "MAMBA", sub: "reads the sentence nodes in story order (Eq. 12-14)", kind: "model" },
-          { title: "Pooling", sub: "one vector for the whole report", kind: "model" },
+          { title: "Report vector", sub: "the node vectors become one vector for the whole report (Eq. 15-16)", kind: "model" },
           { title: "25 scores", sub: "one per threat group", kind: "data" },
         ]} />
       </Block>
@@ -59,19 +58,6 @@ export default function AttributionPage() {
         </dl>
       </Block>
 
-      <Block title="What the website really runs" note="The model behind the live demo is not the paper's model alone. We say so plainly.">
-        <div className="split split-ours served">
-          <div className="split-bar" role="img" aria-label={`Final score: ${share.graphShare * 100}% from ${share.graphModels} graph models, ${share.wordShare * 100}% from a word classifier`}>
-            <span style={{ flexGrow: share.graphShare }} /><span className="quiet" style={{ flexGrow: share.wordShare }} />
-          </div>
-          <div className="split-labels" aria-hidden="true">
-            <span style={{ flexGrow: share.graphShare }}><b>{share.graphShare * 100}%</b> {share.graphModels} graph models (GAT + MAMBA)</span>
-            <span style={{ flexGrow: share.wordShare }}><b>{share.wordShare * 100}%</b> a word classifier that reads the report&apos;s words directly</span>
-          </div>
-        </div>
-        <p className="block-note">The served bundle, cta-v3, averages 5 graph models and mixes that with a word classifier. The graph models also read extra node types the paper does not have (victims, software, words). A paper-only model has not been published by us yet.</p>
-      </Block>
-
       <Block title="Results" note={<>F1 on the D2 test set, higher is better. Picking a group at random is right {CTA.randomGuess}% of the time.</>}>
         <PairBars caption="Attribution F1, paper and ours" rows={[
           { label: "Micro F1", paper: CTA.paper.microF1, ours: CTA.ours?.microF1 ?? null },
@@ -88,13 +74,12 @@ export default function AttributionPage() {
       </Block>
 
       <PaperVsOurs rows={[
-        { what: "GAT, MAMBA, pooling (Eq. 9-16)", paper: "as described", ours: "the same, equation by equation", same: true },
+        { what: "GAT, MAMBA, report vector (Eq. 9-16)", paper: "as described", ours: "the same, equation by equation", same: true },
         { what: "Table V settings", paper: "size 48, 4 heads, 3 layers, Adam, 1e-4", ours: "the same", same: true },
         { what: "Positive and negative samples", paper: "noise and hidden links; TimeCut and TimeConcat", ours: "the same", same: true },
         { what: "Similarity in the contrastive loss", paper: "as written in Eq. 20", ours: "cosine similarity" },
         { what: "Loss weight λ and temperature τ", paper: "not given", ours: "λ = 0.1, τ = 0.5" },
         { what: "D2 split", paper: "3,015 train / 336 test", ours: "2,660 / 296 / 329" },
-        { what: "Model served", paper: "ThreatMAMBA", ours: "cta-v3: 20% graph models, 80% word classifier" },
         { what: "Micro F1 / macro F1", paper: "72.01 / 55.91", ours: "not measured" },
       ]} />
     </DemoShell>

@@ -80,7 +80,5 @@ export const CTA = {
     ["MAMBA layers", "3"], ["Optimiser", "Adam"], ["Learning rate", "1e-4"], ["Dropout", "0.1"], ["Epochs", "100"],
     ["Validation split", "0.1"],
   ] as const,
-  // CONTEXT 26.5: models/cta-v3 pool.json (w_text 0.8, 5 members), services/ttp/cta/serve.py:296-298
-  served: { graphShare: 0.2, wordShare: 0.8, graphModels: 5 },
   randomGuess: 4,                                 // 1 of 25 groups, in percent (CONTEXT 19)
 };

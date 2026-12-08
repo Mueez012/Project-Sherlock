@@ -16,7 +16,7 @@
 .phase-bar ol {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(8, minmax(84px, 1fr));
+  grid-template-columns: repeat(7, minmax(84px, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -28,15 +28,15 @@
   content: "";
   position: absolute;
   top: 13px;
-  left: 6.25%;
+  left: 7.143%;
   height: 2px;
   background: var(--border);
-  width: 87.5%;
+  width: 85.714%;
 }
 
 .phase-bar ol::after {
   background: var(--accent);
-  width: calc(87.5% * var(--done, 0));
+  width: calc(85.714% * var(--done, 0));
   transition: width 400ms var(--ease);
 }
 
@@ -272,7 +272,6 @@
 .split-labels { display: flex; gap: 2px; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
 .split-labels span { flex-basis: 0; min-width: max-content; padding-right: var(--space-3); }
 .split-labels b { color: var(--text); font-size: var(--text-lg); font-weight: 600; }
-.served .split-bar { height: 44px; }
 
 /* pipelines */
 .flow { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }

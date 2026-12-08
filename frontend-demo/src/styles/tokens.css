@@ -1,12 +1,13 @@
 /*
- * Slate Analyst design tokens: the ONLY file allowed to contain colour values
+ * Case-desk design tokens: the ONLY file allowed to contain colour values
  * (enforced by stylelint). Contrast ratios are checked by `npm run contrast`.
  * Dark is the default; [data-theme="light"] switches, and "system" follows the OS.
  */
 
 :root {
   /* type */
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-doc: "Source Serif 4", georgia, "Times New Roman", serif;   /* the report on the sheet */
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
   --text-xs: 0.75rem;     /* 12 — minimum anywhere */
   --text-sm: 0.8125rem;   /* 13 */
@@ -20,8 +21,8 @@
   --text-hero: 3.5rem;    /* 56 — hero only */
   --leading-body: 1.6;
   --leading-ui: 1.45;
-  --leading-heading: 1.12;
-  --tracking-heading: -0.025em;
+  --leading-heading: 1.08;
+  --tracking-heading: -0.03em;
   --tracking-eyebrow: 0.06em;
   --measure: 68ch;
 
@@ -37,15 +38,16 @@
   --space-24: 96px;
 
   /* radii */
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-dialog: 8px;
   --radius-pill: 999px;
 
   /* sizes and motion */
   --control-height: 40px;
   --row-height: 44px;
   --page-width: 1280px;
+  --bar-height: 52px;
   --gutter: clamp(16px, 4vw, 48px);
   --duration: 200ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -53,60 +55,62 @@
 
   color-scheme: dark;
 
-  /* colours: dark (default) */
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-raised: #19212c;
-  --border: #2a3442;
-  --border-control: #647186;
-  --text: #e6ebf1;
-  --text-secondary: #a7b2c0;
-  --text-muted: #8492a3;
-  --accent: #5b9bff;
-  --accent-text: #8ab8ff;
-  --on-accent: #0b0f14;
-  --success: #3dbe8b;
-  --warning: #e6a23c;
-  --danger: #f06a62;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 22%);
-  --overlay: rgb(3 6 10 / 72%);
-  --highlight: rgb(91 155 255 / 18%);
-  --highlight-strong: rgb(91 155 255 / 32%);
+  /* colours: night desk (dark) */
+  --bg: #10161b;               /* the desk */
+  --surface: #19222a;          /* the sheet */
+  --surface-raised: #222d37;
+  --border: #303d48;
+  --border-control: #71818d;
+  --text: #e9edea;
+  --text-secondary: #b1bbc1;
+  --text-muted: #909ea6;
+  --accent: #6fb6d6;
+  --accent-text: #8fcae6;
+  --on-accent: #0d1418;
+  --success: #4cc095;
+  --warning: #e3a84a;
+  --danger: #f1736b;
+  --thread: #ef5b54;           /* the red thread: the verdict and the sentence in focus */
+  --shadow: 0 1px 1px rgb(0 0 0 / 35%), 0 10px 28px rgb(0 0 0 / 28%);
+  --overlay: rgb(4 8 11 / 72%);
+  --highlight: rgb(255 216 74 / 20%);         /* highlighter yellow on the sheet */
+  --highlight-strong: rgb(255 216 74 / 38%);
 
   /* confidence scale: one hue (accent) at three strengths */
   --conf-high-bg: var(--accent);
   --conf-high-text: var(--on-accent);
-  --conf-medium-bg: color-mix(in srgb, var(--accent) 60%, var(--surface));
+  --conf-medium-bg: color-mix(in srgb, var(--accent) 40%, var(--surface));
   --conf-medium-text: var(--text);
-  --conf-low-bg: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  --conf-low-bg: color-mix(in srgb, var(--accent) 20%, var(--surface));
   --conf-low-text: var(--text);
 }
 
-/* Light theme: explicit choice, or the OS preference when no choice is saved. */
+/* Light theme (day desk): the default when nothing is saved, see THEME_INIT_SCRIPT. */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg: #f6f8fb;
-  --surface: #fff;
-  --surface-raised: #eef2f7;
-  --border: #d5dce5;
-  --border-control: #7c8a9c;
-  --text: #0f1722;
-  --text-secondary: #465264;
-  --text-muted: #5d6b7d;
-  --accent: #1f5fd1;
-  --accent-text: #1f5fd1;
+  --bg: #e4e7e2;
+  --surface: #fbfbf8;
+  --surface-raised: #eef0eb;
+  --border: #cbd0c8;
+  --border-control: #6b766e;
+  --text: #14202b;
+  --text-secondary: #3c4954;
+  --text-muted: #52606a;
+  --accent: #1f5e7a;
+  --accent-text: #1b566f;
   --on-accent: #fff;
-  --success: #167a55;
-  --warning: #9a5b00;
-  --danger: #c2352d;
-  --shadow: 0 1px 2px rgb(15 23 34 / 6%), 0 8px 24px rgb(15 23 34 / 8%);
-  --overlay: rgb(15 23 34 / 45%);
-  --highlight: rgb(31 95 209 / 12%);
-  --highlight-strong: rgb(31 95 209 / 24%);
-  --conf-medium-bg: color-mix(in srgb, var(--accent) 60%, var(--surface));
-  --conf-medium-text: var(--text);       /* white on the 60% tint would be < 4.5:1 */
-  --conf-low-bg: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  --success: #1b6b4b;
+  --warning: #7d4a00;
+  --danger: #b3261e;
+  --thread: #d2322d;
+  --shadow: 0 1px 1px rgb(20 32 43 / 8%), 0 10px 28px rgb(20 32 43 / 10%);
+  --overlay: rgb(20 32 43 / 45%);
+  --highlight: rgb(255 216 74 / 50%);
+  --highlight-strong: rgb(255 204 30 / 85%);
+  --conf-medium-bg: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  --conf-medium-text: var(--text);
+  --conf-low-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
   --conf-low-text: var(--text);
 }
 
@@ -114,25 +118,28 @@
   :root:not([data-theme]) {
     color-scheme: light;
 
-    --bg: #f6f8fb;
-    --surface: #fff;
-    --surface-raised: #eef2f7;
-    --border: #d5dce5;
-    --border-control: #7c8a9c;
-    --text: #0f1722;
-    --text-secondary: #465264;
-    --text-muted: #5d6b7d;
-    --accent: #1f5fd1;
-    --accent-text: #1f5fd1;
+    --bg: #e4e7e2;
+    --surface: #fbfbf8;
+    --surface-raised: #eef0eb;
+    --border: #cbd0c8;
+    --border-control: #6b766e;
+    --text: #14202b;
+    --text-secondary: #3c4954;
+    --text-muted: #52606a;
+    --accent: #1f5e7a;
+    --accent-text: #1b566f;
     --on-accent: #fff;
-    --success: #167a55;
-    --warning: #9a5b00;
-    --danger: #c2352d;
-    --shadow: 0 1px 2px rgb(15 23 34 / 6%), 0 8px 24px rgb(15 23 34 / 8%);
-    --overlay: rgb(15 23 34 / 45%);
-    --highlight: rgb(31 95 209 / 12%);
-    --highlight-strong: rgb(31 95 209 / 24%);
+    --success: #1b6b4b;
+    --warning: #7d4a00;
+    --danger: #b3261e;
+    --thread: #d2322d;
+    --shadow: 0 1px 1px rgb(20 32 43 / 8%), 0 10px 28px rgb(20 32 43 / 10%);
+    --overlay: rgb(20 32 43 / 45%);
+    --highlight: rgb(255 216 74 / 50%);
+    --highlight-strong: rgb(255 204 30 / 85%);
+    --conf-medium-bg: color-mix(in srgb, var(--accent) 38%, var(--surface));
     --conf-medium-text: var(--text);
-    --conf-low-bg: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    --conf-low-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    --conf-low-text: var(--text);
   }
 }

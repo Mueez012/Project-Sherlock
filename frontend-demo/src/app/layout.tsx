@@ -1,4 +1,3 @@
-import "@fontsource-variable/inter";
 import "@fontsource-variable/geist-mono";
 import type { Metadata } from "next";
 
@@ -12,10 +11,11 @@ import "../styles/investigation.css";
 import "../styles/knowledge-graph.css";
 import "../styles/attribution.css";
 import "../styles/demo.css";
+import "../styles/app.css";
 
 export const metadata: Metadata = {
-  title: "Project Sherlock: ThreatMAMBA, reproduced",
-  description: "A guided demo of our ThreatMAMBA reproduction: dataset, IOC Hunter, TTP Extractor, hub, CSKG, attribution and a live run.",
+  title: "Sherlock",
+  description: "Reads a cyber threat report: ATT&CK techniques per sentence, indicators, the case graph and the most likely threat group.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
