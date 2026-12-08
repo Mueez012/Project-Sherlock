@@ -25,6 +25,13 @@ COPY pyproject.toml ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install -r pyproject.toml --extra extraction --extra browser --extra mcp --extra api "setuptools>=68"
 
+# 1b. The SecureBERT step after the IOC graph (POST /v1/encode): CPU-only torch (small, runs anywhere), then
+#     transformers. The model itself is not in the image: compose mounts it at /models/securebert-base.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.14.1" \
+    && uv pip install "transformers==5.19.0"
+ENV IOC_ENCODER_MODEL=/models/securebert-base IOC_ENCODER_DEVICE=cpu
+
 # 2. Chromium and its system libraries (Bookworm has the ones Playwright's installer supports). Playwright's own
 #    Node needs libatomic1 before it can run at all (since Playwright 1.65), so that one goes in first. Like the
 #    packages --with-deps installs, it follows Bookworm's security updates instead of a fixed version.

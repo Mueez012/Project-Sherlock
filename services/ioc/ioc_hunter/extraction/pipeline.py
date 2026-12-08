@@ -95,26 +95,49 @@ def split_sentences(report: str, nlp=None) -> list[str]:
     return [unit.text for unit in segment(report)]
 
 
+# A version label, an optional qualifier ("versions before 13.0.47.24"), then any run of earlier list items
+# ("13.0.47.24, 12.1.55.18 and "), so every number in a labelled version list counts as a version.
+VERSION_LABEL = r"(?:\bversions?|\bver\.?|\bbuilds?|\breleases?|\bfirmware|\bv|\bFlash Player(?: ActiveX)?)"
+VERSION_QUALIFIER = (r"(?:\s+(?:before|prior to|up to|through|from|to|below|earlier than|older than|newer than)"
+                     r"|\s*(?:<=?|>=?))?")
+VERSION_LIST_ITEM = r"[0-9][\w.\-]*\s*(?:,|;|\band\b|\bor\b|\bto\b|\bthrough\b|-|–)\s*"
+VERSION_BEFORE = re.compile(rf"{VERSION_LABEL}\s*[:=]?{VERSION_QUALIFIER}\s*(?:{VERSION_LIST_ITEM})*$", re.I)
+
+
 def is_software_version(value: str, sentence: str) -> bool:
     """Suppress an IPv4-shaped value only when every occurrence is a version.
 
     Use local evidence, not the presence of 'version' anywhere in the sentence.
     An explicitly labelled IP, defanged address, or ambiguous number is retained.
+    A number inside a labelled version list counts as labelled ("versions before 13.0.47.24, 12.1.55.18").
     """
     occurrences = list(re.finditer(rf"(?<![\d.]){re.escape(value)}(?!\d|\.\d)", sentence))
     if not occurrences:
         return False
     for occurrence in occurrences:
-        before = sentence[max(0, occurrence.start() - 70):occurrence.start()]
+        before = sentence[max(0, occurrence.start() - 160):occurrence.start()]
         after = sentence[occurrence.end():occurrence.end() + 50]
         if re.search(r"(?:ip(?: address)?|server|host)\s*[:=]?\s*$", before, re.I):
             return False
-        labelled = re.search(
-            r"(?:\bversion|\bver\.?|\bbuild|\bv|\bFlash Player(?: ActiveX)?)\s*[:=]?\s*$",
-            before, re.I,
-        )
+        labelled = VERSION_BEFORE.search(before)
         qualified = re.match(r"\s+(?:and|or)\s+(?:earlier|later|older|newer)\s+versions?\b", after, re.I)
         if not (labelled or qualified):
+            return False
+    return True
+
+def is_sentence_join(value: str, sentence: str) -> bool:
+    """A domain-shaped value that is really two sentences with the space missing ("ransomware.In November").
+
+    True only when every occurrence ends in a Capitalised word ("In", "The") followed by a space or the end:
+    real domains are written in lower case or all capitals, never like the start of a new sentence.
+    """
+    occurrences = list(re.finditer(rf"(?<![\w.-]){re.escape(value)}(?![\w-])", sentence, re.I))
+    if not occurrences:
+        return False
+    for occurrence in occurrences:
+        last = sentence[occurrence.start():occurrence.end()].rsplit(".", 1)[-1]
+        followed = sentence[occurrence.end():occurrence.end() + 1]
+        if not (len(last) >= 2 and last[0].isupper() and last[1:].islower() and (followed == "" or followed.isspace())):
             return False
     return True
 
@@ -144,6 +167,8 @@ def find_sentence_iocs(sentences: list[str], *, extended: bool = False) -> list[
         for key, kind in types.items():
             for value in parsed.get(key, []):
                 if kind == "ipv4" and is_software_version(value, sentence):
+                    continue
+                if kind == "domain" and is_sentence_join(value, sentence):
                     continue
                 matches.add((kind, canonical_value(kind, value)))
         results.append(sorted(matches))

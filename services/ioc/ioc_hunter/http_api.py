@@ -5,7 +5,9 @@ same way mcp_server.py does for MCP.
 
 POST /v1/extract: extract_report() result unchanged via dataclasses.asdict,
 plus sentence_matches from find_sentence_iocs() when hub sentences are sent.
+POST /v1/encode: SecureBERT vector of each IOC from its context (paper Fig. 1, after the IOC graph).
 POST /v1/lookup: one directed lookup with its exact call-scoped stored record.
+POST /v1/hunt: IOCHunter (paper Algorithm 1, algorithm1.hunt) on one report's IOCs: hunted IOCs and IOC-IOC edges.
 GET /v1/methods: the method catalogue, as the CLI and MCP list it.
 GET /health: 200 when the extraction dependencies are loaded.
 
@@ -24,6 +26,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from . import encoding
 from .extraction import extract_report
 from .config import resolve_store_directory
 from .extraction.pipeline import find_sentence_iocs
@@ -67,6 +70,22 @@ class LookupRequest(BaseModel):
     method: str
 
 
+class EncodeItem(BaseModel):
+    id: str = Field(min_length=1, max_length=4096)
+    type: str
+    value: str = Field(max_length=4096)
+    context: list[str] = Field(default_factory=list, max_length=1000)
+
+
+class EncodeRequest(BaseModel):
+    iocs: list[EncodeItem] = Field(max_length=5000)
+
+
+class HuntRequest(BaseModel):
+    iocs: list[EncodeItem] = Field(max_length=500)   # id = the hub's node id, kept for the report's own IOCs
+    max_lookups: int = Field(default=60, ge=0, le=500)
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "ioc", "version": VERSION}
@@ -90,6 +109,46 @@ def extract(req: ExtractRequest) -> dict:
             req.sentences, extended=req.extended_types
         )
     return result
+
+
+@app.post("/v1/encode")
+def encode(req: EncodeRequest) -> dict:
+    """The SecureBERT step after the IOC graph (paper Fig. 1): one vector per IOC from its context."""
+    encoder = encoding.default_encoder()
+    try:
+        vectors = {item.id: encoder.encode(encoding.passages_of(item.context, item.value)) for item in req.iocs}
+        dim = encoder.dim if req.iocs else None
+    except encoding.EncoderUnavailable as exc:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+    return {"model": "SecureBERT (unchanged, ehsanaghaei/SecureBERT)", "pooling": "mean over tokens, then passages",
+            "dim": dim, "vectors": vectors}
+
+
+@app.post("/v1/hunt")
+async def hunt_report(req: HuntRequest):
+    """Algorithm 1 over the report's IOCs. Lookups are cached in the local store, so a repeated report is fast."""
+    from .algorithm1 import GroqSelector, hunt, key
+
+    def run() -> dict:
+        given, iocs = {}, []
+        for item in req.iocs:
+            ioc = IOC(item.value, item.type, list(item.context), "hub report")
+            try:
+                given[key(ioc)] = item.id
+            except ValueError:
+                continue
+            iocs.append(ioc)
+        g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups, wait_budget=False)
+        ids = {n["id"]: given.get(n["id"], n["id"]) for n in g["nodes"]}
+        hunted = [{"id": n["id"], "type": n["type"], "value": n["value"], "context": n["context"][:8],
+                   "hunted_by": n["origin"].removeprefix("hunted:")} for n in g["nodes"] if n["origin"] != "report"]
+        edges = [{"src": ids[e["src"]], "dst": ids[e["dst"]], "rel": e["method"]} for e in g["edges"]]
+        return {"hunted": hunted, "edges": edges, "lookups": g["lookups"], "llm_model": g["llm"]["model"]}
+
+    try:
+        return await asyncio.to_thread(run)
+    except RuntimeError as exc:                       # no GROQ_API_KEY, or Groq unreachable
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.post("/v1/lookup")

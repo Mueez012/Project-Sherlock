@@ -113,6 +113,38 @@ class ExtractionTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.extract(text), [])
 
+    def test_version_lists_after_a_qualifier_are_not_ip_indicators(self):
+        # D2 report 41088 (APT29): every number is a Citrix version, the later ones carry no label of their own.
+        for text in ["CVE-2019-19781 targets Citrix ADC and Gateway versions before 13.0.47.24, 12.1.55.18, "
+                     "12.0.63.13, 11.1.63.15 and 10.5.70.12 and SD-WAN WANOP 4000-WO versions before 10.2.6b.",
+                     "Affected versions prior to 1.2.3.4 or 5.6.7.8 are vulnerable.",
+                     "Fixed in releases 1.2.3.4 through 1.2.3.9."]:
+            with self.subTest(text=text):
+                self.assertEqual(self.extract(text), [])
+
+    def test_ip_after_a_version_list_is_retained(self):
+        text = "Versions before 1.2.3.4 are vulnerable; the actor's server 192.0.2.10 scanned them."
+        self.assertEqual([x.value for x in self.extract(text)], ["192.0.2.10"])
+
+    def test_list_of_ips_without_a_version_label_is_retained(self):
+        text = "The malware contacted 192.0.2.10, 192.0.2.11 and 192.0.2.12."
+        self.assertEqual(sorted(x.value for x in self.extract(text)), ["192.0.2.10", "192.0.2.11", "192.0.2.12"])
+
+    def test_missing_space_between_sentences_is_not_a_domain(self):
+        # D2 report 41088: "...the Cring ransomware.In November 2020, ..." (the source lacks a space). Checked on
+        # the sentence as one unit, as the hub sends it, so the result does not depend on the sentence splitter.
+        for text in ["They deployed the Cring ransomware.In November 2020, credentials leaked.",
+                     "It stole the data.The next stage followed."]:
+            with self.subTest(text=text):
+                self.assertEqual([m for m in extraction.find_sentence_iocs([text])[0] if m[0] == "domain"], [])
+
+    def test_real_domains_are_retained_whatever_their_case(self):
+        for text, value in [("The beacon reached evil.in daily.", "evil.in"),
+                            ("The beacon reached EVIL.COM daily.", "evil.com"),
+                            ("Its C2 was update.example.com.", "update.example.com")]:
+            with self.subTest(text=text):
+                self.assertIn(("domain", value), extraction.find_sentence_iocs([text])[0])
+
     def test_real_ip_in_same_sentence_as_version_is_retained(self):
         text = "Version 1.2.3.4 contacted IP address 192.0.2.10."
         self.assertEqual([x.value for x in self.extract(text)], ["192.0.2.10"])
