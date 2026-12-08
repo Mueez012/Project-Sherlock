@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "Investigation not found.",
+    "run_id": "9f68accf129b4af7a589156b8c6dccf9",
+    "step_id": null,
+    "details": {}
+  }
+}

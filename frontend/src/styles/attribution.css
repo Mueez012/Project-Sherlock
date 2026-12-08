@@ -1,0 +1,15 @@
+/* Attribution card: the CTA model's ranking of threat groups and why (paper Eq. 17, 21-23). */
+.attr-top { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline; }
+.attr-top strong { font-size: var(--text-xl, 1.5rem); }
+.attr-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.attr-row { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr 4rem; gap: var(--space-3); align-items: center; font-size: var(--text-sm); }
+.attr-bar { height: 0.6rem; border-radius: 999px; background: var(--border); overflow: hidden; }
+.attr-bar > span { display: block; height: 100%; background: var(--accent); }
+.attr-row .attr-score { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.attr-why { display: grid; margin-top: var(--space-4); gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.attr-why h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+.attr-why ol { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.attr-why button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.attr-why button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (width <= 40rem) { .attr-row { grid-template-columns: 1fr 3.5rem; } .attr-row .attr-bar { grid-column: 1 / -1; } }

@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "stale_graph_revision",
+    "message": "Reload the investigation before another lookup.",
+    "run_id": "95197a67191b4c67a85b4637172f23d9",
+    "step_id": null,
+    "details": {
+      "expected_graph_revision": 1,
+      "current_graph_revision": 3
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "about": "Model files are too big for git. They are attached to a GitHub Release and downloaded by scripts/fetch_models.py into this folder. Add one entry per file when a release is made.",
+  "files": [
+    {
+      "name": "ttp-v3.zip",
+      "url": "https://github.com/Mueez012/Project-Sherlock/releases/download/models-ttp-v3/ttp-v3.zip",
+      "sha256": "bdd0c824927aa7f465a14e6967f3b883092ec8b394f4ff14274edb961867db93",
+      "unzip": true
+    },
+    {
+      "name": "cta-v3.zip",
+      "url": "https://github.com/Mueez012/Project-Sherlock/releases/download/models-cta-v3/cta-v3.zip",
+      "sha256": "00e2e2fbffc6d2ba511c85fcd2a98fe72ea42b8700500050a3134bc9b448b371",
+      "unzip": true
+    },
+    {
+      "name": "securebert-base.zip",
+      "url": "https://github.com/Mueez012/Project-Sherlock/releases/download/models-cta-v3/securebert-base.zip",
+      "sha256": "bec4fbdc5cd4a8a17ed93703deff68b251dc68c565a8f5d35615478bf34a773a",
+      "unzip": true
+    }
+  ]
+}
