@@ -249,6 +249,13 @@ export interface components {
             ranked: components["schemas"]["ActorScore"][];
             /** Model */
             model: string;
+            /**
+             * Explanation
+             * @description paper Eq. 21-23: the sentences and TTP/IOC nodes that point at the top actor
+             */
+            explanation?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** Body_analyze_file_api_analyze_file_post */
         Body_analyze_file_api_analyze_file_post: {
@@ -257,7 +264,8 @@ export interface components {
         };
         /**
          * CSKG
-         * @description Phase 2 output: graphs/<doc_id>.json
+         * @description Phase 2 output: graphs/<doc_id>.json. vectors, when present, maps a node id to its vector: 48 numbers for
+         *     timeline (Eq. 6) and TTP (Eq. 4) nodes, 768 for IOC nodes (SecureBERT on the IOC's context).
          */
         CSKG: {
             /** Doc Id */
@@ -266,6 +274,10 @@ export interface components {
             nodes: components["schemas"]["Node"][];
             /** Edges */
             edges: components["schemas"]["Edge"][];
+            /** Vectors */
+            vectors?: {
+                [key: string]: number[];
+            };
         };
         /** Edge */
         Edge: {
@@ -285,11 +297,10 @@ export interface components {
          * IOC
          * @description One indicator of compromise.
          *
-         *     sentence_indices are timeline sentence numbers: every sentence the indicator appears in, sorted. An indicator
-         *     that appears only outside sentences (an indicator list, a heading) belongs to the nearest sentence before it,
-         *     the paper's positional dependency. It is empty for an indicator found by an online lookup rather than in the
-         *     text. context and source are the extractor's own; for IOC-hunter, context is the sentences where it found the
-         *     indicator.
+         *     sentence_indices are timeline sentence numbers: every sentence the indicator appears in, sorted. They are empty
+         *     when it appears only outside sentences (a table row, a heading, a list line) or was found by an online lookup.
+         *     context is the text of every place it appears: its sentences, table rows or lines (the paper's "original text
+         *     passage"). source names the extractor.
          */
         IOC: {
             type: components["schemas"]["IOCType"];

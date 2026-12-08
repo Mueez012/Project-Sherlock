@@ -80,9 +80,14 @@ const json = (body: unknown, extra: Record<string, string> = {}): RequestInit =>
   method: "POST", headers: { "Content-Type": "application/json", ...extra }, body: JSON.stringify(body),
 });
 
+/** Lookup budget of one investigation. The service default (20 lookups / 600 s) counts provider waits (15 s between
+ *  calls, HTTP 429 back-off, page loads) as time, so it stopped after ~10-15 lookups; Algorithm 1 needs more. */
+export const INVESTIGATION_LIMITS = { max_steps: 60, max_seconds: 3600 };
+
 /** Create an investigation from report text. Reusing `key` after a lost answer returns the same investigation. */
 export async function createInvestigation(text: string, source: string, key: string, signal?: AbortSignal) {
-  const { body } = await call<Snapshot>("", { ...json({ text, source }, { "Idempotency-Key": key }), signal });
+  const { body } = await call<Snapshot>("", {
+    ...json({ text, source, limits: INVESTIGATION_LIMITS }, { "Idempotency-Key": key }), signal });
   return body;
 }
 

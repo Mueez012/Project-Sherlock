@@ -10,6 +10,8 @@ import "../styles/components.css";
 import "../styles/landing.css";
 import "../styles/analysis.css";
 import "../styles/investigation.css";
+import "../styles/knowledge-graph.css";
+import "../styles/attribution.css";
 
 export const metadata: Metadata = {
   title: "Sherklock Honed: CTI report to ATT&CK",

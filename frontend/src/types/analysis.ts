@@ -99,6 +99,64 @@ export interface Summary {
   confidence_bands: Partial<Record<ConfidenceBand, number>>;
 }
 
+/** The CSKG's node kinds: timeline sentences, ATT&CK labels and indicators (paper section III-A). */
+export type KnowledgeNodeKind = "sentence" | "tactic" | "technique" | "ioc";
+
+/** One CSKG node, ready to draw. */
+export interface KnowledgeNode {
+  id: string;
+  kind: KnowledgeNodeKind;
+  /** Short text drawn under the node: "S4", "T1566", the indicator value. */
+  label: string;
+  /** Long name: the sentence text, the ATT&CK name, the indicator type. */
+  title: string;
+  /** Timeline sentences it belongs to (a sentence node: itself). */
+  sentence_indices: number[];
+  /** ATT&CK matrix position of a tactic (1 = Reconnaissance). */
+  order?: number;
+  /** Highest probability of a TTP node, in the single model used for the graph. */
+  score?: number;
+  /** Length of its vector: 48 (Eq. 6 / Eq. 4) or 768 (SecureBERT); absent in stub mode. */
+  vector_size?: number;
+  /** The first numbers of its vector, to show that it exists. */
+  vector_head?: number[];
+}
+
+/** The six CSKG relations; only temporal (sentence i -> i + 1) is directed. */
+export type KnowledgeRelation = "temporal" | "dependency" | "subsumption" | "tactic_order" | "technique_order" | "ioc_ttp" | "ioc_ioc";
+
+export interface KnowledgeEdge {
+  src: string;
+  dst: string;
+  rel: KnowledgeRelation;
+}
+
+export interface KnowledgeGraph {
+  nodes: KnowledgeNode[];
+  edges: KnowledgeEdge[];
+}
+
+/** One threat group and the CTA model's probability for it (paper Eq. 17). */
+export interface ActorScore {
+  actor: string;
+  score: number;
+}
+
+/** Why the model chose its top group (paper Eq. 21-23). */
+export interface AttributionExplanation {
+  actor: string;
+  /** TTP and IOC nodes, strongest first; contribution = attention to the sentence x that sentence's score. */
+  nodes: { id: string; contribution: number; sentence_index: number }[];
+  /** Timeline sentences, strongest first: D(s, A) for the top group. */
+  sentences: { sentence_index: number; score: number }[];
+}
+
+export interface Attribution {
+  ranked: ActorScore[];
+  model: string;
+  explanation?: AttributionExplanation | null;
+}
+
 export interface AnalysisResult {
   id: string;
   incident_name: string;
@@ -111,6 +169,10 @@ export interface AnalysisResult {
   techniques: Technique[];
   sentences: Sentence[];
   indicators?: Indicator[];
+  /** The report's CSKG from the hub; absent for results that predate it (the offline sample). */
+  knowledge_graph?: KnowledgeGraph | null;
+  /** The CTA model's ranking of the 25 D2 threat groups; absent when no trained model is installed. */
+  attribution?: Attribution | null;
   warnings: string[];
 }
 

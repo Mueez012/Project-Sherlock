@@ -6,6 +6,9 @@ import { useState } from "react";
 import type { AnalysisResult } from "@/types/analysis";
 
 import { InvestigationSection } from "@/features/investigation/InvestigationSection";
+import { CskgCard, TtpGraphCard } from "@/features/knowledge-graph/KnowledgeGraphCards";
+
+import { AttributionCard } from "./AttributionCard";
 
 import { IndicatorList } from "./IndicatorList";
 import { ReportViewer } from "./ReportViewer";
@@ -38,6 +41,7 @@ export function ResultView({ result, onNewAnalysis, investigable = false }: Resu
   return (
     <div className="result-stack">
       <SummaryBar result={result} />
+      {result.attribution && <AttributionCard attribution={result.attribution} sentences={result.sentences} onShowSentences={showSentences} />}
       {result.warnings.length > 0 && (
         <ul className="notice-list" aria-label="Warnings">
           {result.warnings.map((w) => <li key={w}><WarningCircle aria-hidden="true" /> {w}</li>)}
@@ -58,8 +62,10 @@ export function ResultView({ result, onNewAnalysis, investigable = false }: Resu
           <TechniqueTable techniques={result.techniques} selected={selected} onShowInReport={show} />
         </>
       )}
+      {result.knowledge_graph && <TtpGraphCard graph={result.knowledge_graph} onShowSentences={showSentences} />}
       {result.indicators && <IndicatorList indicators={result.indicators} />}
       {investigable && <InvestigationSection result={result} onShowSentences={showSentences} />}
+      {result.knowledge_graph && <CskgCard graph={result.knowledge_graph} onShowSentences={showSentences} />}
       <ReportViewer result={result} focusTechnique={selected} focusSentences={sentences} focusNonce={nonce} />
     </div>
   );

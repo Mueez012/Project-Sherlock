@@ -23,7 +23,7 @@ describe("errors", () => {
 });
 
 describe("calls", () => {
-  it("creates with the Idempotency-Key header and the report text", async () => {
+  it("creates with the Idempotency-Key header, the report text and the lookup budget", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(example("create-response"), 201));
     const key = newRequestId();
     const snapshot = await createInvestigation("The report.", "report.pdf", key);
@@ -31,7 +31,8 @@ describe("calls", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/investigations");
     expect(new Headers(init?.headers).get("Idempotency-Key")).toBe(key);
-    expect(JSON.parse(String(init?.body))).toEqual({ text: "The report.", source: "report.pdf" });
+    expect(JSON.parse(String(init?.body))).toEqual({ text: "The report.", source: "report.pdf",
+      limits: { max_steps: 60, max_seconds: 3600 } });
   });
 
   it("runs a step and returns the new graph", async () => {

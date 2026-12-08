@@ -7,8 +7,9 @@
 // bundled ATT&CK catalog.
 import { TACTIC_INFO, TECHNIQUE } from "@/lib/attack";
 import { bandOf } from "@/lib/confidence";
+import { toKnowledgeGraph } from "@/lib/knowledgeGraph";
 import type {
-  AnalysisResult, AnalyzeResponse, ConfidenceBand, Evidence, Indicator, Sentence, Tactic, Technique,
+  AnalysisResult, AnalyzeResponse, Attribution, ConfidenceBand, Evidence, Indicator, Sentence, Tactic, Technique,
 } from "@/types/analysis";
 
 /** How many supporting sentences a technique shows, strongest first. */
@@ -195,6 +196,8 @@ export function toAnalysisResult({ text, incidentName, response, processingMs, i
     techniques,
     sentences,
     indicators,
+    knowledge_graph: toKnowledgeGraph(response.cskg, response.sentences),
+    attribution: (response.attribution as Attribution | null | undefined) ?? null,
     warnings,
   };
 }
