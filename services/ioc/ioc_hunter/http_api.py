@@ -19,6 +19,7 @@ browser extra.
 from __future__ import annotations
 
 import asyncio
+import os
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 
@@ -124,6 +125,12 @@ def encode(req: EncodeRequest) -> dict:
             "dim": dim, "vectors": vectors}
 
 
+def hunt_max_seconds() -> float:
+    """IOC_HUNTER_MAX_SECONDS: how long one report's hunt may take (default 30 min); then the graph found so far is
+    returned. The hub sets no time limit of its own, so this service decides."""
+    return float(os.environ.get("IOC_HUNTER_MAX_SECONDS", "1800"))
+
+
 @app.post("/v1/hunt")
 async def hunt_report(req: HuntRequest):
     """Algorithm 1 over the report's IOCs. Lookups are cached in the local store, so a repeated report is fast."""
@@ -138,12 +145,14 @@ async def hunt_report(req: HuntRequest):
             except ValueError:
                 continue
             iocs.append(ioc)
-        g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups, wait_budget=False)
+        g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups,
+                 max_seconds=hunt_max_seconds(), wait_budget=False)
         ids = {n["id"]: given.get(n["id"], n["id"]) for n in g["nodes"]}
         hunted = [{"id": n["id"], "type": n["type"], "value": n["value"], "context": n["context"][:8],
                    "hunted_by": n["origin"].removeprefix("hunted:")} for n in g["nodes"] if n["origin"] != "report"]
         edges = [{"src": ids[e["src"]], "dst": ids[e["dst"]], "rel": e["method"]} for e in g["edges"]]
-        return {"hunted": hunted, "edges": edges, "lookups": g["lookups"], "llm_model": g["llm"]["model"]}
+        return {"hunted": hunted, "edges": edges, "lookups": g["lookups"], "llm_model": g["llm"]["model"],
+                "stopped": g["stopped"]}
 
     try:
         return await asyncio.to_thread(run)

@@ -12,7 +12,7 @@ breakdown it sends) are not passed on.
 import re
 
 from threatmamba.contracts import CSKG, ActorScore, Attribution
-from threatmamba.settings import Mode, ttp_mode, ttp_timeout_s, ttp_url
+from threatmamba.settings import Mode, ttp_mode, ttp_url
 
 MODEL_NAME = "threatmamba-cta"
 _PAPER_NODE = re.compile(r"^(IOC:|T(A)?\d{4}(\.\d{3})?$)")
@@ -33,7 +33,7 @@ def attribute(graph: CSKG | None, client=None, sentences: list[str] | None = Non
     if client is None:
         from threatmamba.clients import TTPServiceExtractor
 
-        client = TTPServiceExtractor(ttp_url(), ttp_timeout_s())
+        client = TTPServiceExtractor(ttp_url())
     answer = client.attribute(graph.model_dump(mode="json"), top=25, sentences=sentences)  # all 25; the site shows 5
     if answer is None:
         return None

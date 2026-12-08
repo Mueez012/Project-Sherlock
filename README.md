@@ -132,8 +132,8 @@ served by IOC-hunter and reached through the hub at `/api/investigations`; the h
 The reference is `services/ioc/docs/api/`. IOC-hunter's terminal workflow uses the same saved investigations when
 run inside the container, for example `docker compose exec ioc ioc-hunter runs`. On the website's result page,
 "Investigate these indicators" starts an investigation from the analysed text and opens it in place (graph,
-lookups, evidence, finish, JSON download); `/investigations` lists and reopens saved ones. A lookup can take minutes,
-so the hub waits up to `TM_IOC_INVESTIGATION_TIMEOUT_S` (default 600 s) on these routes.
+lookups, evidence, finish, JSON download); `/investigations` lists and reopens saved ones. A lookup can take minutes;
+the hub sets no time limit on the services' work (only on connecting, 10 s), so each service decides how long it takes.
 
 Settings (modes, ports, the emails-and-CVEs switch) live in `.env`: copy `.env.example` to `.env` and edit it;
 compose reads it automatically and git ignores it.

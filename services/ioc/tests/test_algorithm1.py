@@ -75,3 +75,12 @@ def test_private_ips_and_well_known_sites_are_not_hunted():
     g = hunt([IOC("192.168.1.1", "ipv4"), IOC("evil.example", "domain")], client, FakeSelector(set()))
     assert not [c for c in client.calls if c[0] == "192.168.1.1"]
     assert any(s.get("skipped") == "private or reserved address" for s in g["steps"])
+
+
+def test_time_budget_stops_the_hunt_and_keeps_the_graph():
+    client = FakeClient({("evil.example", "rapiddns.domain_to_ipv4"): [("ipv4", "192.0.2.10")]})
+    iocs = [IOC("evil.example", "domain"), IOC("192.0.2.10", "ipv4")]
+    g = hunt(iocs, client, FakeSelector({"rapiddns.domain_to_ipv4"}), max_seconds=0, log=lambda _: None)
+    assert g["stopped"] == "time budget used up" and client.calls == [] and len(g["nodes"]) == 2
+    g = hunt(iocs, client, FakeSelector({"rapiddns.domain_to_ipv4"}), max_seconds=600)
+    assert g["stopped"] == "" and g["edges"]

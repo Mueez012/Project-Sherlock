@@ -22,6 +22,9 @@ EXTRACT_PATH = "/v1/extract"
 HUNT_PATH = "/v1/hunt"  # IOCHunter, paper Algorithm 1: IOCs found by online lookups and the IOC-IOC edges
 ENCODE_PATH = "/v1/encode"  # the SecureBERT step after the IOC graph (paper Fig. 1): one vector per IOC
 HEALTH_PATH = "/health"
+# The hub sets no time limit on a service's work: each service decides how long its work may take (the IOC
+# service stops hunting at IOC_HUNTER_MAX_SECONDS). Only connecting is limited, so a service that is down fails fast.
+WORK_TIMEOUT = httpx.Timeout(None, connect=10.0)
 HEALTH_TIMEOUT_S = 2.0  # the hub's /health probes each service; together they must stay under its healthcheck timeout
 
 
@@ -64,18 +67,16 @@ class IOCServiceExtractor:
     def __init__(
         self,
         base_url: str,
-        timeout_s: float = 120.0,
         transport: httpx.BaseTransport | None = None,
         *,
         extended_types: bool = False,
     ) -> None:
         self._base_url = base_url.rstrip("/")
-        self._timeout_s = timeout_s
         self._extended_types = extended_types  # IOC-hunter's switch for emails and CVEs
         self._transport = transport  # tests pass httpx.MockTransport; production uses the network
 
-    def _client(self, timeout_s: float) -> httpx.Client:
-        return httpx.Client(base_url=self._base_url, timeout=timeout_s, transport=self._transport)
+    def _client(self, timeout: float | httpx.Timeout = WORK_TIMEOUT) -> httpx.Client:
+        return httpx.Client(base_url=self._base_url, timeout=timeout, transport=self._transport)
 
     def extract(self, sentences: list[str], text: str | None = None) -> list[IOC]:
         # Pre-split input (a D2 report sent as sentences) has no original text; one sentence per line keeps every
@@ -86,7 +87,7 @@ class IOCServiceExtractor:
             "extended_types": self._extended_types,
         }
         try:
-            with self._client(self._timeout_s) as client:
+            with self._client() as client:
                 response = client.post(EXTRACT_PATH, json=payload)
                 response.raise_for_status()
             body = _ExtractResponse.model_validate_json(response.content)
@@ -100,7 +101,7 @@ class IOCServiceExtractor:
             raise ServiceError("ioc", f"malformed answer: {e.errors()[0]['msg']}") from e
 
     def hunt(
-        self, items: list[tuple[str, IOC]], max_lookups: int = 60, timeout_s: float = 1800.0
+        self, items: list[tuple[str, IOC]], max_lookups: int = 60
     ) -> tuple[list[tuple[str, IOC, str]], list[IOCEdge]]:
         """IOCHunter on one report's IOCs (keyed by node id): (node id, IOC, hunting method) for every IOC it added
         (no sentence of its own), and the IOC-IOC edges between node ids. Types the hub does not know are dropped."""
@@ -111,7 +112,7 @@ class IOCServiceExtractor:
             "max_lookups": max_lookups,
         }
         try:
-            with self._client(timeout_s) as client:
+            with self._client() as client:
                 response = client.post(HUNT_PATH, json=payload)
                 response.raise_for_status()
             body = _HuntResponse.model_validate_json(response.content)
@@ -135,7 +136,7 @@ class IOCServiceExtractor:
             "iocs": [{"id": key, "type": str(i.type), "value": i.value, "context": i.context} for key, i in items]
         }
         try:
-            with self._client(self._timeout_s) as client:
+            with self._client() as client:
                 response = client.post(ENCODE_PATH, json=payload)
                 response.raise_for_status()
             vectors = _EncodeResponse.model_validate_json(response.content).vectors

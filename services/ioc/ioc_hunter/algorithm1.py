@@ -27,6 +27,8 @@
     request is wasted. Hashes have no implemented method and are kept as nodes without hunting.
   * Hunting budget per CSKG: max_lookups (default 60) logical lookups, original IOCs first, so one domain that
     returns hundreds of IPs cannot turn one report into thousands of requests.
+  * Time budget per CSKG: max_seconds (the service reads IOC_HUNTER_MAX_SECONDS). When it runs out, hunting stops
+    and the graph found so far is returned; no wait (provider pacing, HTTP 429, Groq retries) runs past it.
 """
 from __future__ import annotations
 
@@ -52,6 +54,16 @@ PAUSED: dict[str, float] = {}     # source -> time until which it is not asked (
 STRIKES: dict[str, int] = {}
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "openai/gpt-oss-120b"     # [Ours] Groq has no DeepSeek-R1-70B; the closest open reasoning model
+
+
+class OutOfTime(Exception):
+    """The hunt's time budget ran out."""
+
+
+def check_time(deadline: float | None, wait: float = 0.0) -> None:
+    """Raise OutOfTime when waiting `wait` more seconds would pass the deadline (time.monotonic())."""
+    if deadline is not None and time.monotonic() + wait >= deadline:
+        raise OutOfTime
 
 
 def key(ioc: IOC) -> str:
@@ -82,6 +94,7 @@ class GroqSelector:
     model: str = field(default_factory=lambda: os.environ.get("IOC_HUNTER_LLM_MODEL", DEFAULT_MODEL))
     batch: int = 8
     calls: int = 0
+    deadline: float | None = None     # time.monotonic() after which no request or wait is started (set by hunt)
 
     def rate(self, items: list[dict]) -> dict[tuple[str, str], int]:
         out: dict[tuple[str, str], int] = {}
@@ -125,6 +138,7 @@ class GroqSelector:
             raise RuntimeError("GROQ_API_KEY is not set")
         data = json.dumps(body).encode()
         for attempt in range(8):
+            check_time(self.deadline)
             req = urllib.request.Request(GROQ_URL, data=data, headers={"Authorization": f"Bearer {token}",
                                                                        "Content-Type": "application/json",
                                                                        "User-Agent": "ioc-hunter"})
@@ -133,11 +147,13 @@ class GroqSelector:
                     return json.loads(resp.read())["choices"][0]["message"]["content"] or "{}"
             except urllib.error.HTTPError as exc:
                 if exc.code in (429, 500, 502, 503):
-                    wait = float(exc.headers.get("retry-after") or 20 * (attempt + 1))
-                    time.sleep(min(wait, 3600))
+                    wait = min(float(exc.headers.get("retry-after") or 20 * (attempt + 1)), 3600)
+                    check_time(self.deadline, wait)
+                    time.sleep(wait)
                     continue
                 raise
             except (urllib.error.URLError, TimeoutError):
+                check_time(self.deadline, 10 * (attempt + 1))
                 time.sleep(10 * (attempt + 1))
         raise RuntimeError("Groq did not answer after 8 attempts")
 
@@ -147,11 +163,16 @@ def method_table(kind: str) -> list[dict]:
 
 
 # ----------------------------------------------------------------- Algorithm 1
-def wait_for_budget(exc: LookupError) -> None:
-    """The local daily budget is per UTC day: sleep until the next day starts."""
+def until_next_day() -> float:
+    """Seconds until the local daily budget (per UTC day) starts again."""
     now = datetime.now(timezone.utc)
     tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
-    time.sleep(max(60.0, (tomorrow - now).total_seconds()))
+    return max(60.0, (tomorrow - now).total_seconds())
+
+
+def wait_for_budget(exc: LookupError) -> None:
+    """The local daily budget is per UTC day: sleep until the next day starts."""
+    time.sleep(until_next_day())
 
 
 # [Ours] IOCs that cannot lead to attacker infrastructure are not used as a hunting seed (they stay in the graph).
@@ -191,8 +212,13 @@ def unhuntable(ioc_type: str, value: str) -> str:
     return ""
 
 
-def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, wait_budget: bool = True, log=print) -> dict:
-    """wait_budget=False (the website): a used-up daily budget skips the lookup instead of waiting for tomorrow."""
+def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_seconds: float | None = None,
+         wait_budget: bool = True, log=print) -> dict:
+    """wait_budget=False (the website): a used-up daily budget skips the lookup instead of waiting for tomorrow.
+    max_seconds: stop hunting after this long and return the graph found so far (None: no time limit)."""
+    deadline = None if max_seconds is None else time.monotonic() + max_seconds
+    if hasattr(selector, "deadline"):
+        selector.deadline = deadline
     nodes: dict[str, dict] = {}
     for ioc in iocs:
         try:
@@ -210,100 +236,109 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, wait_budge
     edges: dict[tuple[str, str, str], dict] = {}
     steps, lookups = [], 0
     memo: dict[tuple[str, str], object] = {}      # a method repeated in a later round reuses its result (= cache)
-    while True:
-        o_id = next((x for x in order if x not in used), None)                   # line 5
-        if o_id is None:
-            break
-        used.add(o_id)                                                            # line 11
-        node = nodes[o_id]
-        methods = [m["Method"] for m in method_table(node["type"])]
-        why = unhuntable(node["type"], node["value"])
-        if why:
-            steps.append({"ioc": o_id, "skipped": why})
-            continue
-        if not methods:
-            steps.append({"ioc": o_id, "skipped": "no implemented method for this type"})
-            continue
-        if not (set(order) - used):
-            steps.append({"ioc": o_id, "skipped": "O - O_used is empty: line 26 cannot pass"})
-            continue
-        for m in methods:
-            tried.setdefault(m, 0)
-            cover.setdefault(m, 0)
-        unrated = [x for x in order if x not in used or x == o_id]
-        need = [x for x in unrated if method_table(nodes[x]["type"])
-                and (x, method_table(nodes[x]["type"])[0]["Method"]) not in ratings]
-        if need:                                                                  # line 23, one call per batch
-            items = [{"key": x, "value": nodes[x]["value"], "type": nodes[x]["type"],
-                      "context": " ".join(nodes[x]["context"])[:300],
-                      "methods": [m["Method"] for m in method_table(nodes[x]["type"])],
-                      "method_info": method_table(nodes[x]["type"])} for x in need]
-            got = selector.rate(items)
-            for it in items:
-                for m in it["methods"]:
-                    ratings[(it["key"], m)] = got.get((it["key"], m), 0)
-        for t in range(T_TRY):                                                    # line 13
-            scores = eq1(tried, cover, methods)                                   # lines 15-17
-            top = sorted(methods, key=lambda m: -scores[m])[:TOP_K]              # lines 19-21
-            chosen = [m for m in top if ratings.get((o_id, m), 0) >= RUN_AT]
-            if not chosen:
-                chosen = [max(top, key=lambda m: ratings.get((o_id, m), 0))]
-            for m in chosen:                                                      # line 24
+    stopped = ""
+    try:
+        while True:
+            o_id = next((x for x in order if x not in used), None)                   # line 5
+            if o_id is None:
+                break
+            used.add(o_id)                                                            # line 11
+            node = nodes[o_id]
+            methods = [m["Method"] for m in method_table(node["type"])]
+            why = unhuntable(node["type"], node["value"])
+            if why:
+                steps.append({"ioc": o_id, "skipped": why})
+                continue
+            if not methods:
+                steps.append({"ioc": o_id, "skipped": "no implemented method for this type"})
+                continue
+            if not (set(order) - used):
+                steps.append({"ioc": o_id, "skipped": "O - O_used is empty: line 26 cannot pass"})
+                continue
+            for m in methods:
+                tried.setdefault(m, 0)
+                cover.setdefault(m, 0)
+            unrated = [x for x in order if x not in used or x == o_id]
+            need = [x for x in unrated if method_table(nodes[x]["type"])
+                    and (x, method_table(nodes[x]["type"])[0]["Method"]) not in ratings]
+            if need:                                                                  # line 23, one call per batch
+                items = [{"key": x, "value": nodes[x]["value"], "type": nodes[x]["type"],
+                          "context": " ".join(nodes[x]["context"])[:300],
+                          "methods": [m["Method"] for m in method_table(nodes[x]["type"])],
+                          "method_info": method_table(nodes[x]["type"])} for x in need]
+                check_time(deadline)
+                got = selector.rate(items)
+                for it in items:
+                    for m in it["methods"]:
+                        ratings[(it["key"], m)] = got.get((it["key"], m), 0)
+            for t in range(T_TRY):                                                    # line 13
+                scores = eq1(tried, cover, methods)                                   # lines 15-17
+                top = sorted(methods, key=lambda m: -scores[m])[:TOP_K]              # lines 19-21
+                chosen = [m for m in top if ratings.get((o_id, m), 0) >= RUN_AT]
+                if not chosen:
+                    chosen = [max(top, key=lambda m: ratings.get((o_id, m), 0))]
+                for m in chosen:                                                      # line 24
+                    if lookups >= max_lookups:
+                        break
+                    ioc = IOC(node["value"], node["type"], node["context"][:3], "ioc_hunter algorithm1")
+                    fresh = (o_id, m) not in memo
+                    if fresh and time.time() < PAUSED.get(m.split(".")[0], 0):
+                        steps.append({"ioc": o_id, "round": t, "method": m, "error": "source_paused"})
+                        memo[(o_id, m)], fresh = None, False
+                    while fresh:
+                        check_time(deadline)
+                        try:
+                            memo[(o_id, m)] = client.lookup_detailed(ioc, m)          # line 25
+                            break
+                        except LookupError as exc:
+                            if exc.status == "budget_exhausted" and wait_budget:
+                                check_time(deadline, until_next_day())
+                                log(f"daily budget reached ({exc}); waiting for the next UTC day")
+                                wait_for_budget(exc)
+                                continue
+                            source = m.split(".")[0]
+                            if exc.status == "rate_limited" and time.time() >= PAUSED.get(source, 0):
+                                STRIKES[source] = STRIKES.get(source, 0) + 1
+                                wait = max(60.0, float(exc.retry_after or 60))
+                                if STRIKES[source] >= 3 or wait > MAX_WAIT:   # keeps refusing, or asks for a long wait:
+                                    PAUSED[source] = time.time() + max(wait, 3600 if STRIKES[source] >= 3 else 0)
+                                    STRIKES[source] = 0                     # leave it alone, carry on with the others
+                                    log(f"{source} answered 429; paused until {time.ctime(PAUSED[source])}")
+                                else:
+                                    check_time(deadline, wait)
+                                    time.sleep(wait)
+                                    continue
+                            memo[(o_id, m)] = None
+                            steps.append({"ioc": o_id, "round": t, "method": m, "error": exc.status})
+                            break
+                    record = memo[(o_id, m)]
+                    lookups += fresh
+                    tried[m] += 1                                                     # line 37
+                    if record is None:
+                        continue
+                    outs = {}
+                    for out in record.outputs:
+                        try:
+                            outs[key(out)] = out
+                        except ValueError:
+                            continue
+                    overlap = set(outs) & (set(order) - used)                         # line 26
+                    steps.append({"ioc": o_id, "round": t, "method": m, "status": record.status, "outputs": len(outs),
+                                  "admitted": bool(overlap), "lookup_id": record.id})
+                    if overlap:
+                        for k2, out in outs.items():                                  # line 28
+                            if k2 not in nodes:
+                                nodes[k2] = {"id": k2, "type": identity(out)[0], "value": identity(out)[1],
+                                             "context": list(out.context), "origin": f"hunted:{m}"}
+                                order.append(k2)
+                            a, b = sorted((o_id, k2))
+                            edges.setdefault((a, b, m), {"src": a, "dst": b, "method": m})  # line 31
+                        cover[m] += 1                                                 # line 34
                 if lookups >= max_lookups:
                     break
-                ioc = IOC(node["value"], node["type"], node["context"][:3], "ioc_hunter algorithm1")
-                fresh = (o_id, m) not in memo
-                if fresh and time.time() < PAUSED.get(m.split(".")[0], 0):
-                    steps.append({"ioc": o_id, "round": t, "method": m, "error": "source_paused"})
-                    memo[(o_id, m)], fresh = None, False
-                while fresh:
-                    try:
-                        memo[(o_id, m)] = client.lookup_detailed(ioc, m)          # line 25
-                        break
-                    except LookupError as exc:
-                        if exc.status == "budget_exhausted" and wait_budget:
-                            log(f"daily budget reached ({exc}); waiting for the next UTC day")
-                            wait_for_budget(exc)
-                            continue
-                        source = m.split(".")[0]
-                        if exc.status == "rate_limited" and time.time() >= PAUSED.get(source, 0):
-                            STRIKES[source] = STRIKES.get(source, 0) + 1
-                            wait = max(60.0, float(exc.retry_after or 60))
-                            if STRIKES[source] >= 3 or wait > MAX_WAIT:   # keeps refusing, or asks for a long wait:
-                                PAUSED[source] = time.time() + max(wait, 3600 if STRIKES[source] >= 3 else 0)
-                                STRIKES[source] = 0                     # leave it alone, carry on with the others
-                                log(f"{source} answered 429; paused until {time.ctime(PAUSED[source])}")
-                            else:
-                                time.sleep(wait)
-                                continue
-                        memo[(o_id, m)] = None
-                        steps.append({"ioc": o_id, "round": t, "method": m, "error": exc.status})
-                        break
-                record = memo[(o_id, m)]
-                lookups += fresh
-                tried[m] += 1                                                     # line 37
-                if record is None:
-                    continue
-                outs = {}
-                for out in record.outputs:
-                    try:
-                        outs[key(out)] = out
-                    except ValueError:
-                        continue
-                overlap = set(outs) & (set(order) - used)                         # line 26
-                steps.append({"ioc": o_id, "round": t, "method": m, "status": record.status, "outputs": len(outs),
-                              "admitted": bool(overlap), "lookup_id": record.id})
-                if overlap:
-                    for k2, out in outs.items():                                  # line 28
-                        if k2 not in nodes:
-                            nodes[k2] = {"id": k2, "type": identity(out)[0], "value": identity(out)[1],
-                                         "context": list(out.context), "origin": f"hunted:{m}"}
-                            order.append(k2)
-                        a, b = sorted((o_id, k2))
-                        edges.setdefault((a, b, m), {"src": a, "dst": b, "method": m})  # line 31
-                    cover[m] += 1                                                 # line 34
-            if lookups >= max_lookups:
-                break
+    except OutOfTime:                                   # the time budget: keep what was found so far
+        stopped = "time budget used up"
+        log(f"hunting stopped: {stopped}")
     return {"nodes": list(nodes.values()), "edges": list(edges.values()), "steps": steps,
-            "history": {"tried": tried, "coverage": cover}, "lookups": lookups,
+            "history": {"tried": tried, "coverage": cover}, "lookups": lookups, "stopped": stopped,
             "llm": {"model": getattr(selector, "model", ""), "ratings": {f"{a}|{b}": v for (a, b), v in ratings.items()}}}

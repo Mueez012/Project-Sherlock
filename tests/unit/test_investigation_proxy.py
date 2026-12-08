@@ -123,9 +123,8 @@ def test_the_hub_lists_every_investigation_route():
     }
 
 
-def test_investigations_wait_for_a_whole_lookup(monkeypatch):
-    """A lookup can take minutes; analyses keep their own, shorter IOC timeout."""
-    monkeypatch.delenv("TM_IOC_INVESTIGATION_TIMEOUT_S", raising=False)
-    assert investigations._client().timeout_s == 600.0
-    monkeypatch.setenv("TM_IOC_INVESTIGATION_TIMEOUT_S", "900")
-    assert investigations._client().timeout_s == 900.0
+def test_investigations_wait_for_a_whole_lookup():
+    """A lookup can take minutes: the hub sets no limit on the IOC service's work, only on connecting."""
+    from threatmamba.clients.investigations import WORK_TIMEOUT
+
+    assert WORK_TIMEOUT.read is None and WORK_TIMEOUT.connect == 10.0

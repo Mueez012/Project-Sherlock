@@ -33,12 +33,9 @@ from threatmamba.settings import (
     ioc_extended_types,
     ioc_hunt,
     ioc_hunt_max_lookups,
-    ioc_hunt_timeout_s,
     ioc_mode,
-    ioc_timeout_s,
     ioc_url,
     ttp_mode,
-    ttp_timeout_s,
     ttp_url,
 )
 from threatmamba.text import Unit, attach, segment
@@ -57,17 +54,17 @@ _ttp_stub = KeywordTTPExtractor()
 
 def _ttp() -> TTPExtractor:
     if ttp_mode() is Mode.real:
-        return TTPServiceExtractor(ttp_url(), ttp_timeout_s())
+        return TTPServiceExtractor(ttp_url())
     return _ttp_stub
 
 
 def _ttp_client() -> TTPServiceExtractor | None:
-    return TTPServiceExtractor(ttp_url(), ttp_timeout_s()) if ttp_mode() is Mode.real else None
+    return TTPServiceExtractor(ttp_url()) if ttp_mode() is Mode.real else None
 
 
 def _ioc() -> IOCExtractor:
     if ioc_mode() is Mode.real:
-        return IOCServiceExtractor(ioc_url(), ioc_timeout_s(), extended_types=ioc_extended_types())
+        return IOCServiceExtractor(ioc_url(), extended_types=ioc_extended_types())
     return _ioc_stub
 
 
@@ -120,7 +117,7 @@ def _cskg(sentences: list[str], iocs: list[IOC], stub_hits: list) -> CSKG | None
     if not sentences:
         return None
     if ttp_mode() is Mode.real:
-        g = TTPServiceExtractor(ttp_url(), ttp_timeout_s()).graph(sentences)
+        g = TTPServiceExtractor(ttp_url()).graph(sentences)
         ttp = TTPPart(g.hits, g.tactic_order, g.technique_tactics, g.seq_vectors, g.ttp_vectors)
     else:
         ttp = TTPPart(stub_hits)
@@ -128,13 +125,13 @@ def _cskg(sentences: list[str], iocs: list[IOC], stub_hits: list) -> CSKG | None
     edges: list = []
     hunted_by: dict[str, str] = {}
     if ioc_mode() is Mode.real:
-        service = IOCServiceExtractor(ioc_url(), ioc_timeout_s())
+        service = IOCServiceExtractor(ioc_url())
         unique = {ioc_id(i): i for i in iocs}
         if ioc_hunt():
             # IOCHunter (paper III-A1, Algorithm 1): IOCs found online join the graph with their IOC-IOC edges. A
             # failure (no Groq key, a site down) leaves the report's own IOCs, as the paper's "w/o IOCHunter".
             try:
-                found, edges = service.hunt(list(unique.items()), ioc_hunt_max_lookups(), ioc_hunt_timeout_s())
+                found, edges = service.hunt(list(unique.items()), ioc_hunt_max_lookups())
             except ServiceError as e:
                 logger.warning("IOCHunter skipped: %s", e.detail)
                 found = []

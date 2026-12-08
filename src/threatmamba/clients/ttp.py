@@ -26,6 +26,9 @@ PREDICT_PATH = "/api/v1/predict"
 GRAPH_PATH = "/api/v1/graph"
 ATTRIBUTE_PATH = "/api/v1/attribute"
 HEALTH_PATH = "/api/v1/health"
+# The hub sets no time limit on a service's work: each service decides how long its work may take (the IOC
+# service stops hunting at IOC_HUNTER_MAX_SECONDS). Only connecting is limited, so a service that is down fails fast.
+WORK_TIMEOUT = httpx.Timeout(None, connect=10.0)
 HEALTH_TIMEOUT_S = 2.0  # the hub's /health probes each service; together they must stay under its healthcheck timeout
 
 
@@ -81,18 +84,17 @@ class TTPGraph:
 
 
 class TTPServiceExtractor:
-    def __init__(self, base_url: str, timeout_s: float = 600.0, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, base_url: str, transport: httpx.BaseTransport | None = None) -> None:
         self._base_url = base_url.rstrip("/")
-        self._timeout_s = timeout_s
         self._transport = transport  # tests pass httpx.MockTransport; production uses the network
 
-    def _client(self, timeout_s: float) -> httpx.Client:
-        return httpx.Client(base_url=self._base_url, timeout=timeout_s, transport=self._transport)
+    def _client(self, timeout: float | httpx.Timeout = WORK_TIMEOUT) -> httpx.Client:
+        return httpx.Client(base_url=self._base_url, timeout=timeout, transport=self._transport)
 
     def predict(self, sentences: list[str]) -> list[TTPHit]:
         payload = {"sentences": [{"index": i, "text": s} for i, s in enumerate(sentences)]}
         try:
-            with self._client(self._timeout_s) as client:
+            with self._client() as client:
                 response = client.post(PREDICT_PATH, json=payload)
                 response.raise_for_status()
             body = _PredictResponse.model_validate_json(response.content)
@@ -112,7 +114,7 @@ class TTPServiceExtractor:
     def graph(self, sentences: list[str]) -> TTPGraph:
         payload = {"sentences": [{"index": i, "text": s} for i, s in enumerate(sentences)]}
         try:
-            with self._client(self._timeout_s) as client:
+            with self._client() as client:
                 response = client.post(GRAPH_PATH, json=payload)
                 response.raise_for_status()
             body = _GraphResponse.model_validate_json(response.content)
@@ -135,7 +137,7 @@ class TTPServiceExtractor:
         """The CTA model's ranking of the 25 D2 groups for this CSKG (paper III-B), or None when the service has
         no trained CTA model installed (it answers 503)."""
         try:
-            with self._client(self._timeout_s) as client:
+            with self._client() as client:
                 body = {"cskg": cskg, "top": top} | ({"sentences": sentences} if sentences else {})
                 response = client.post(ATTRIBUTE_PATH, json=body)
                 if response.status_code == 503:

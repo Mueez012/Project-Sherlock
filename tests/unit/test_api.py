@@ -89,9 +89,7 @@ def test_real_ioc_with_stub_ttp_sends_the_original_text(monkeypatch):
         return httpx.Response(200, json=IOC_FIXTURE["response"])
 
     transport = httpx.MockTransport(handler)
-    monkeypatch.setattr(
-        main, "IOCServiceExtractor", lambda url, timeout, **kw: IOCServiceExtractor(url, timeout, transport, **kw)
-    )
+    monkeypatch.setattr(main, "IOCServiceExtractor", lambda url, **kw: IOCServiceExtractor(url, transport, **kw))
     text = IOC_FIXTURE["request"]["text"]
     r = client.post("/api/analyze", json={"text": text})
     assert r.status_code == 200
@@ -137,9 +135,7 @@ def test_iochunter_adds_hunted_iocs_and_ioc_ioc_edges_to_the_cskg(monkeypatch):
         return httpx.Response(200, json=IOC_FIXTURE["response"])
 
     transport = httpx.MockTransport(handler)
-    monkeypatch.setattr(
-        main, "IOCServiceExtractor", lambda url, timeout, **kw: IOCServiceExtractor(url, timeout, transport, **kw)
-    )
+    monkeypatch.setattr(main, "IOCServiceExtractor", lambda url, **kw: IOCServiceExtractor(url, transport, **kw))
     r = client.post("/api/analyze", json={"text": IOC_FIXTURE["request"]["text"]})
     assert r.status_code == 200
     cskg = r.json()["cskg"]
@@ -160,7 +156,7 @@ def test_real_ttp_with_stub_ioc_is_mixed_mode(monkeypatch):
             else httpx.Response(200, json=FIXTURE)
         )
     )
-    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, transport))
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url: TTPServiceExtractor(url, transport))
     r = client.post("/api/analyze", json={"sentences": ["Spear-phishing email arrived.", "C2 was 10.0.0[.]1."]})
     assert r.status_code == 200
     body = r.json()
@@ -221,10 +217,8 @@ def test_real_mode_cskg_uses_the_single_model_and_secure_bert_vectors(monkeypatc
             else httpx.Response(200, json=IOC_FIXTURE["response"])
         )
     )
-    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
-    monkeypatch.setattr(
-        main, "IOCServiceExtractor", lambda url, timeout, **kw: IOCServiceExtractor(url, timeout, ioc, **kw)
-    )
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url: TTPServiceExtractor(url, ttp))
+    monkeypatch.setattr(main, "IOCServiceExtractor", lambda url, **kw: IOCServiceExtractor(url, ioc, **kw))
     body = client.post("/api/analyze", json={"text": IOC_FIXTURE["request"]["text"]}).json()
     g = body["cskg"]
     # the graph's TTPs come from /graph (member 0), not from /predict's ensemble labels
@@ -298,7 +292,7 @@ def test_real_mode_attribution_comes_from_the_ttp_service(monkeypatch):
         return httpx.Response(200, json=FIXTURE)
 
     ttp = httpx.MockTransport(ttp_handler)
-    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url: TTPServiceExtractor(url, ttp))
     monkeypatch.setattr(main, "ioc_mode", lambda: main.Mode.stub)
     body = client.post("/api/analyze", json={"text": "They sent a phishing email. It ran a script."}).json()
     assert body["attribution"]["ranked"][0] == {"actor": "APT29", "score": 0.81}
@@ -323,7 +317,7 @@ def test_no_attribution_without_a_trained_cta_model(monkeypatch):
             else httpx.Response(200, json=FIXTURE)
         )
     )
-    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url: TTPServiceExtractor(url, ttp))
     monkeypatch.setattr(main, "ioc_mode", lambda: main.Mode.stub)
     body = client.post("/api/analyze", json={"text": "They sent a phishing email. It ran a script."}).json()
     assert body["attribution"] is None
