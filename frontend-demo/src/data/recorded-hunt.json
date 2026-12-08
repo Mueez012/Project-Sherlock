@@ -1,19 +1,19 @@
 {
- "recorded_at": "2026-12-08T14:38:04.845Z",
+ "recorded_at": "2026-12-08T15:03:28.834Z",
  "report": "d2-110916.txt",
- "budget_seconds": 120,
+ "budget_seconds": 300,
  "events": [
   {
-   "at": 0,
+   "at": 0.1,
    "event": {
     "event": "start",
     "iocs": 42,
-    "max_seconds": 120,
+    "max_seconds": 300,
     "max_lookups": 60
    }
   },
   {
-   "at": 0,
+   "at": 0.1,
    "event": {
     "event": "step",
     "rating": 42,
@@ -21,7 +21,7 @@
    }
   },
   {
-   "at": 107.7,
+   "at": 102.2,
    "event": {
     "event": "step",
     "ioc": "IOC:domain:almawaddrial.com",
@@ -30,7 +30,7 @@
     "status": "ok",
     "outputs": 3,
     "admitted": false,
-    "lookup_id": "45399be29a2648919e934b21a1879219",
+    "lookup_id": "d136e6fb723e4295a62d12f15ceb22bc",
     "cached": false,
     "found": [
      "IOC:email:abuse@web.com",
@@ -41,28 +41,2445 @@
    }
   },
   {
-   "at": 141.8,
+   "at": 107.8,
    "event": {
     "event": "step",
     "ioc": "IOC:domain:almawaddrial.com",
     "round": 0,
     "method": "alienvault.domain_to_ipv4",
-    "status": "empty",
+    "error": "rate_limited"
+   }
+  },
+  {
+   "at": 107.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 107.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 111.4,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "3b6618c2c96d4a63a5a4198187ccc5f6",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:162.255.119.98",
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 111.5,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
     "outputs": 0,
     "admitted": false,
-    "lookup_id": "41b334ccd771459ca07937c581927c6d",
+    "lookup_id": "4825caa200d648a7b6827aff2de9a3c3",
     "cached": false,
     "found": [],
     "matched": []
    }
   },
   {
-   "at": 141.8,
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "rate_limited"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 1,
+    "method": "alienvault.domain_to_email",
+    "status": "ok",
+    "outputs": 3,
+    "admitted": false,
+    "lookup_id": "d136e6fb723e4295a62d12f15ceb22bc",
+    "cached": true,
+    "found": [
+     "IOC:email:abuse@web.com",
+     "IOC:email:36o03s2cq6gee9gti0gvn7qhin@domaindiscreet.com",
+     "IOC:email:04m608e3i6igs8bq008vrfht10@domaindiscreet.com"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "3b6618c2c96d4a63a5a4198187ccc5f6",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:162.255.119.98",
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "4825caa200d648a7b6827aff2de9a3c3",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 2,
+    "method": "alienvault.domain_to_email",
+    "status": "ok",
+    "outputs": 3,
+    "admitted": false,
+    "lookup_id": "d136e6fb723e4295a62d12f15ceb22bc",
+    "cached": true,
+    "found": [
+     "IOC:email:abuse@web.com",
+     "IOC:email:36o03s2cq6gee9gti0gvn7qhin@domaindiscreet.com",
+     "IOC:email:04m608e3i6igs8bq008vrfht10@domaindiscreet.com"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "3b6618c2c96d4a63a5a4198187ccc5f6",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:162.255.119.98",
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "4825caa200d648a7b6827aff2de9a3c3",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 3,
+    "method": "alienvault.domain_to_email",
+    "status": "ok",
+    "outputs": 3,
+    "admitted": false,
+    "lookup_id": "d136e6fb723e4295a62d12f15ceb22bc",
+    "cached": true,
+    "found": [
+     "IOC:email:abuse@web.com",
+     "IOC:email:36o03s2cq6gee9gti0gvn7qhin@domaindiscreet.com",
+     "IOC:email:04m608e3i6igs8bq008vrfht10@domaindiscreet.com"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "3b6618c2c96d4a63a5a4198187ccc5f6",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:162.255.119.98",
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "4825caa200d648a7b6827aff2de9a3c3",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 4,
+    "method": "alienvault.domain_to_email",
+    "status": "ok",
+    "outputs": 3,
+    "admitted": false,
+    "lookup_id": "d136e6fb723e4295a62d12f15ceb22bc",
+    "cached": true,
+    "found": [
+     "IOC:email:abuse@web.com",
+     "IOC:email:36o03s2cq6gee9gti0gvn7qhin@domaindiscreet.com",
+     "IOC:email:04m608e3i6igs8bq008vrfht10@domaindiscreet.com"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "3b6618c2c96d4a63a5a4198187ccc5f6",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:162.255.119.98",
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:almawaddrial.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "4825caa200d648a7b6827aff2de9a3c3",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 117.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 10,
+    "admitted": false,
+    "lookup_id": "1e1c3438079e474bb3e19b4e61597553",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:212.32.237.101",
+     "IOC:ipv4:23.82.12.30",
+     "IOC:ipv4:212.32.237.91",
+     "IOC:ipv4:23.82.12.32"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "0290c3d4fc7f42ff9cbd6f1775ea60b6",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 10,
+    "admitted": false,
+    "lookup_id": "1e1c3438079e474bb3e19b4e61597553",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:212.32.237.101",
+     "IOC:ipv4:23.82.12.30",
+     "IOC:ipv4:212.32.237.91",
+     "IOC:ipv4:23.82.12.32"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "0290c3d4fc7f42ff9cbd6f1775ea60b6",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 10,
+    "admitted": false,
+    "lookup_id": "1e1c3438079e474bb3e19b4e61597553",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:212.32.237.101",
+     "IOC:ipv4:23.82.12.30",
+     "IOC:ipv4:212.32.237.91",
+     "IOC:ipv4:23.82.12.32"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "0290c3d4fc7f42ff9cbd6f1775ea60b6",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 10,
+    "admitted": false,
+    "lookup_id": "1e1c3438079e474bb3e19b4e61597553",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:212.32.237.101",
+     "IOC:ipv4:23.82.12.30",
+     "IOC:ipv4:212.32.237.91",
+     "IOC:ipv4:23.82.12.32"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "0290c3d4fc7f42ff9cbd6f1775ea60b6",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 10,
+    "admitted": false,
+    "lookup_id": "1e1c3438079e474bb3e19b4e61597553",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:212.32.237.101",
+     "IOC:ipv4:23.82.12.30",
+     "IOC:ipv4:212.32.237.91",
+     "IOC:ipv4:23.82.12.32"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:alwatantrade.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "0290c3d4fc7f42ff9cbd6f1775ea60b6",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 123.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "0e83872bd9cb4d65bcf5d9a4396a1c3c",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "0e83872bd9cb4d65bcf5d9a4396a1c3c",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "0e83872bd9cb4d65bcf5d9a4396a1c3c",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "0e83872bd9cb4d65bcf5d9a4396a1c3c",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 138.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:babmaftuh.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "0e83872bd9cb4d65bcf5d9a4396a1c3c",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "573569fa960b491c8ca0a40d9b3fb9e0",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "d19006309d944d8d861d86c3537a71ec",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:192.64.119.176"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "573569fa960b491c8ca0a40d9b3fb9e0",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "d19006309d944d8d861d86c3537a71ec",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.64.119.176"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "573569fa960b491c8ca0a40d9b3fb9e0",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "d19006309d944d8d861d86c3537a71ec",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.64.119.176"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "573569fa960b491c8ca0a40d9b3fb9e0",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "d19006309d944d8d861d86c3537a71ec",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.64.119.176"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "573569fa960b491c8ca0a40d9b3fb9e0",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:elehenishing.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "d19006309d944d8d861d86c3537a71ec",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.64.119.176"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 153.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "a53583f60e394b28becb87e2fc1a3921",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "a53583f60e394b28becb87e2fc1a3921",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "a53583f60e394b28becb87e2fc1a3921",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "a53583f60e394b28becb87e2fc1a3921",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 168.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:img.dealscienters.net",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "a53583f60e394b28becb87e2fc1a3921",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 183.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "50882c7feb4247c998d7d0d83f3f730b",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 183.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 183.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 183.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 183.9,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "04495d022ba74647910ea6242114d796",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "50882c7feb4247c998d7d0d83f3f730b",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "04495d022ba74647910ea6242114d796",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "50882c7feb4247c998d7d0d83f3f730b",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "04495d022ba74647910ea6242114d796",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "50882c7feb4247c998d7d0d83f3f730b",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "04495d022ba74647910ea6242114d796",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "50882c7feb4247c998d7d0d83f3f730b",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:mdeastserv.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 1,
+    "admitted": false,
+    "lookup_id": "04495d022ba74647910ea6242114d796",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:0.0.0.0"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 184,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "6e070da5fe4046eb89463fa6006bd4c4",
+    "cached": false,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "6e070da5fe4046eb89463fa6006bd4c4",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "6e070da5fe4046eb89463fa6006bd4c4",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "6e070da5fe4046eb89463fa6006bd4c4",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.6,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:shayalyawm.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 0,
+    "admitted": false,
+    "lookup_id": "6e070da5fe4046eb89463fa6006bd4c4",
+    "cached": true,
+    "found": [],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "8523f068d8b84ec18427e87df71c2b10",
+    "cached": false,
+    "found": [
+     "IOC:ipv6:64:ff9b::c000:4e19",
+     "IOC:ipv6:64:ff9b::c000:4e18"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 8,
+    "admitted": true,
+    "lookup_id": "fd6c2915e14e41938a1b0240c59feb9e",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:195.186.210.241"
+    ],
+    "matched": [
+     "IOC:ipv4:88.119.179.17"
+    ]
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv6",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "8523f068d8b84ec18427e87df71c2b10",
+    "cached": true,
+    "found": [
+     "IOC:ipv6:64:ff9b::c000:4e19",
+     "IOC:ipv6:64:ff9b::c000:4e18"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 8,
+    "admitted": true,
+    "lookup_id": "fd6c2915e14e41938a1b0240c59feb9e",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:195.186.210.241"
+    ],
+    "matched": [
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44",
+     "IOC:ipv4:75.2.78.236"
+    ]
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "8523f068d8b84ec18427e87df71c2b10",
+    "cached": true,
+    "found": [
+     "IOC:ipv6:64:ff9b::c000:4e19",
+     "IOC:ipv6:64:ff9b::c000:4e18"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 8,
+    "admitted": true,
+    "lookup_id": "fd6c2915e14e41938a1b0240c59feb9e",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:195.186.210.241"
+    ],
+    "matched": [
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44",
+     "IOC:ipv4:75.2.78.236"
+    ]
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "8523f068d8b84ec18427e87df71c2b10",
+    "cached": true,
+    "found": [
+     "IOC:ipv6:64:ff9b::c000:4e19",
+     "IOC:ipv6:64:ff9b::c000:4e18"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 8,
+    "admitted": true,
+    "lookup_id": "fd6c2915e14e41938a1b0240c59feb9e",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:195.186.210.241"
+    ],
+    "matched": [
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44",
+     "IOC:ipv4:75.2.78.236"
+    ]
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv6",
+    "status": "partial",
+    "outputs": 2,
+    "admitted": false,
+    "lookup_id": "8523f068d8b84ec18427e87df71c2b10",
+    "cached": true,
+    "found": [
+     "IOC:ipv6:64:ff9b::c000:4e19",
+     "IOC:ipv6:64:ff9b::c000:4e18"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:teknikgorus.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 8,
+    "admitted": true,
+    "lookup_id": "fd6c2915e14e41938a1b0240c59feb9e",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:75.2.78.236",
+     "IOC:ipv4:99.83.179.4",
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:195.186.210.241"
+    ],
+    "matched": [
+     "IOC:ipv4:104.124.54.145",
+     "IOC:ipv4:192.0.78.24",
+     "IOC:ipv4:192.0.78.25",
+     "IOC:ipv4:195.186.210.241",
+     "IOC:ipv4:208.91.197.44",
+     "IOC:ipv4:75.2.78.236"
+    ]
+   }
+  },
+  {
+   "at": 199.7,
+   "event": {
+    "event": "step",
+    "rating": 7,
+    "model": "openai/gpt-oss-120b"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 6,
+    "admitted": false,
+    "lookup_id": "6cd5ffde2dff4cb6b500e3d05b0328ed",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:195.186.4.216",
+     "IOC:ipv4:195.186.4.217",
+     "IOC:ipv4:91.195.240.12",
+     "IOC:ipv4:154.204.113.18",
+     "IOC:ipv4:59.152.126.212",
+     "IOC:ipv4:185.187.171.212"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "alienvault.domain_to_email",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "alienvault.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "alienvault.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "virustotal.domain_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 0,
+    "method": "virustotal.domain_to_url",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 1,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 6,
+    "admitted": false,
+    "lookup_id": "6cd5ffde2dff4cb6b500e3d05b0328ed",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.4.216",
+     "IOC:ipv4:195.186.4.217",
+     "IOC:ipv4:91.195.240.12",
+     "IOC:ipv4:154.204.113.18",
+     "IOC:ipv4:59.152.126.212",
+     "IOC:ipv4:185.187.171.212"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 2,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 6,
+    "admitted": false,
+    "lookup_id": "6cd5ffde2dff4cb6b500e3d05b0328ed",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.4.216",
+     "IOC:ipv4:195.186.4.217",
+     "IOC:ipv4:91.195.240.12",
+     "IOC:ipv4:154.204.113.18",
+     "IOC:ipv4:59.152.126.212",
+     "IOC:ipv4:185.187.171.212"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 3,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 6,
+    "admitted": false,
+    "lookup_id": "6cd5ffde2dff4cb6b500e3d05b0328ed",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.4.216",
+     "IOC:ipv4:195.186.4.217",
+     "IOC:ipv4:91.195.240.12",
+     "IOC:ipv4:154.204.113.18",
+     "IOC:ipv4:59.152.126.212",
+     "IOC:ipv4:185.187.171.212"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:domain:wnupdnew.com",
+    "round": 4,
+    "method": "rapiddns.domain_to_ipv4",
+    "status": "partial",
+    "outputs": 6,
+    "admitted": false,
+    "lookup_id": "6cd5ffde2dff4cb6b500e3d05b0328ed",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:195.186.4.216",
+     "IOC:ipv4:195.186.4.217",
+     "IOC:ipv4:91.195.240.12",
+     "IOC:ipv4:154.204.113.18",
+     "IOC:ipv4:59.152.126.212",
+     "IOC:ipv4:185.187.171.212"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "alienvault.ipv4_to_domain",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "alienvault.ipv4_to_geo_location",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 213.8,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "alienvault.ipv4_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 229.2,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "rapiddns.ipv4_to_domain",
+    "status": "partial",
+    "outputs": 91,
+    "admitted": false,
+    "lookup_id": "86f21d06721641bc908790bd84bc0098",
+    "cached": false,
+    "found": [
+     "IOC:domain:webmail.vejaacre.com",
+     "IOC:domain:cpanel.vejaacre.com",
+     "IOC:domain:cpcontacts.vejaacre.com",
+     "IOC:domain:cpcalendars.vejaacre.com",
+     "IOC:domain:comunicmaisacao.com",
+     "IOC:domain:serv.cloud.art.br"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "rapiddns.ipv4_to_ipv4",
+    "status": "partial",
+    "outputs": 23,
+    "admitted": false,
+    "lookup_id": "070e6b2ab1734591a1598b6c09f01728",
+    "cached": false,
+    "found": [
+     "IOC:ipv4:76.223.67.189",
+     "IOC:ipv4:13.248.213.45",
+     "IOC:ipv4:138.59.32.114",
+     "IOC:ipv4:138.59.32.68",
+     "IOC:ipv4:104.21.57.226",
+     "IOC:ipv4:172.67.193.22"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "virustotal.ipv4_to_domain",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "virustotal.ipv4_to_geo_location",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 0,
+    "method": "virustotal.ipv4_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 1,
+    "method": "rapiddns.ipv4_to_domain",
+    "status": "partial",
+    "outputs": 91,
+    "admitted": false,
+    "lookup_id": "86f21d06721641bc908790bd84bc0098",
+    "cached": true,
+    "found": [
+     "IOC:domain:webmail.vejaacre.com",
+     "IOC:domain:cpanel.vejaacre.com",
+     "IOC:domain:cpcontacts.vejaacre.com",
+     "IOC:domain:cpcalendars.vejaacre.com",
+     "IOC:domain:comunicmaisacao.com",
+     "IOC:domain:serv.cloud.art.br"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 1,
+    "method": "rapiddns.ipv4_to_ipv4",
+    "status": "partial",
+    "outputs": 23,
+    "admitted": false,
+    "lookup_id": "070e6b2ab1734591a1598b6c09f01728",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:76.223.67.189",
+     "IOC:ipv4:13.248.213.45",
+     "IOC:ipv4:138.59.32.114",
+     "IOC:ipv4:138.59.32.68",
+     "IOC:ipv4:104.21.57.226",
+     "IOC:ipv4:172.67.193.22"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 2,
+    "method": "rapiddns.ipv4_to_domain",
+    "status": "partial",
+    "outputs": 91,
+    "admitted": false,
+    "lookup_id": "86f21d06721641bc908790bd84bc0098",
+    "cached": true,
+    "found": [
+     "IOC:domain:webmail.vejaacre.com",
+     "IOC:domain:cpanel.vejaacre.com",
+     "IOC:domain:cpcontacts.vejaacre.com",
+     "IOC:domain:cpcalendars.vejaacre.com",
+     "IOC:domain:comunicmaisacao.com",
+     "IOC:domain:serv.cloud.art.br"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 2,
+    "method": "rapiddns.ipv4_to_ipv4",
+    "status": "partial",
+    "outputs": 23,
+    "admitted": false,
+    "lookup_id": "070e6b2ab1734591a1598b6c09f01728",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:76.223.67.189",
+     "IOC:ipv4:13.248.213.45",
+     "IOC:ipv4:138.59.32.114",
+     "IOC:ipv4:138.59.32.68",
+     "IOC:ipv4:104.21.57.226",
+     "IOC:ipv4:172.67.193.22"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 3,
+    "method": "rapiddns.ipv4_to_domain",
+    "status": "partial",
+    "outputs": 91,
+    "admitted": false,
+    "lookup_id": "86f21d06721641bc908790bd84bc0098",
+    "cached": true,
+    "found": [
+     "IOC:domain:webmail.vejaacre.com",
+     "IOC:domain:cpanel.vejaacre.com",
+     "IOC:domain:cpcontacts.vejaacre.com",
+     "IOC:domain:cpcalendars.vejaacre.com",
+     "IOC:domain:comunicmaisacao.com",
+     "IOC:domain:serv.cloud.art.br"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 3,
+    "method": "rapiddns.ipv4_to_ipv4",
+    "status": "partial",
+    "outputs": 23,
+    "admitted": false,
+    "lookup_id": "070e6b2ab1734591a1598b6c09f01728",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:76.223.67.189",
+     "IOC:ipv4:13.248.213.45",
+     "IOC:ipv4:138.59.32.114",
+     "IOC:ipv4:138.59.32.68",
+     "IOC:ipv4:104.21.57.226",
+     "IOC:ipv4:172.67.193.22"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 4,
+    "method": "rapiddns.ipv4_to_domain",
+    "status": "partial",
+    "outputs": 91,
+    "admitted": false,
+    "lookup_id": "86f21d06721641bc908790bd84bc0098",
+    "cached": true,
+    "found": [
+     "IOC:domain:webmail.vejaacre.com",
+     "IOC:domain:cpanel.vejaacre.com",
+     "IOC:domain:cpcontacts.vejaacre.com",
+     "IOC:domain:cpcalendars.vejaacre.com",
+     "IOC:domain:comunicmaisacao.com",
+     "IOC:domain:serv.cloud.art.br"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:138.59.32.72",
+    "round": 4,
+    "method": "rapiddns.ipv4_to_ipv4",
+    "status": "partial",
+    "outputs": 23,
+    "admitted": false,
+    "lookup_id": "070e6b2ab1734591a1598b6c09f01728",
+    "cached": true,
+    "found": [
+     "IOC:ipv4:76.223.67.189",
+     "IOC:ipv4:13.248.213.45",
+     "IOC:ipv4:138.59.32.114",
+     "IOC:ipv4:138.59.32.68",
+     "IOC:ipv4:104.21.57.226",
+     "IOC:ipv4:172.67.193.22"
+    ],
+    "matched": []
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:185.225.17.77",
+    "round": 0,
+    "method": "alienvault.ipv4_to_domain",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:185.225.17.77",
+    "round": 0,
+    "method": "alienvault.ipv4_to_geo_location",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
+   "event": {
+    "event": "step",
+    "ioc": "IOC:ipv4:185.225.17.77",
+    "round": 0,
+    "method": "alienvault.ipv4_to_ipv4",
+    "error": "source_paused"
+   }
+  },
+  {
+   "at": 395,
    "event": {
     "event": "done",
-    "hunted": [],
-    "edges": [],
-    "lookups": 2,
+    "hunted": [
+     {
+      "id": "IOC:ipv4:192.0.78.25",
+      "type": "ipv4",
+      "value": "192.0.78.25",
+      "context": [
+       "{\"address\": \"192.0.78.25\", \"date\": \"2025-09-19\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:192.0.78.24",
+      "type": "ipv4",
+      "value": "192.0.78.24",
+      "context": [
+       "{\"address\": \"192.0.78.24\", \"date\": \"2025-09-19\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:75.2.78.236",
+      "type": "ipv4",
+      "value": "75.2.78.236",
+      "context": [
+       "{\"address\": \"75.2.78.236\", \"date\": \"2025-08-01\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:99.83.179.4",
+      "type": "ipv4",
+      "value": "99.83.179.4",
+      "context": [
+       "{\"address\": \"99.83.179.4\", \"date\": \"2025-08-01\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:104.124.54.145",
+      "type": "ipv4",
+      "value": "104.124.54.145",
+      "context": [
+       "{\"address\": \"104.124.54.145\", \"date\": \"2024-06-19\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:195.186.210.241",
+      "type": "ipv4",
+      "value": "195.186.210.241",
+      "context": [
+       "{\"address\": \"195.186.210.241\", \"date\": \"2023-06-21\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "id": "IOC:ipv4:208.91.197.44",
+      "type": "ipv4",
+      "value": "208.91.197.44",
+      "context": [
+       "{\"address\": \"208.91.197.44\", \"date\": \"2022-11-14\", \"domain\": \"teknikgorus.com\", \"type\": \"A\"}"
+      ],
+      "hunted_by": "rapiddns.domain_to_ipv4"
+     }
+    ],
+    "edges": [
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:192.0.78.25",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:192.0.78.24",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:75.2.78.236",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:99.83.179.4",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:104.124.54.145",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:195.186.210.241",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:208.91.197.44",
+      "rel": "rapiddns.domain_to_ipv4"
+     },
+     {
+      "src": "IOC:domain:teknikgorus.com",
+      "dst": "IOC:ipv4:88.119.179.17",
+      "rel": "rapiddns.domain_to_ipv4"
+     }
+    ],
+    "lookups": 19,
     "llm_model": "openai/gpt-oss-120b",
     "stopped": "time budget used up"
    }

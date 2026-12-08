@@ -5,8 +5,8 @@ import { Bars, Block, Built, Flow, Numbers, PaperVsOurs, PhaseHead, Problems, fm
 export default function IocHunterPage() {
   return (
     <DemoShell>
-      <PhaseHead title="IOC Hunter: find the indicators, then hunt for more">
-        IOCFinder pulls indicators out of the report: domains, URLs, IP addresses and file hashes. Then Algorithm 1
+      <PhaseHead title="Finding the traces: IOC Hunter">
+        Indicators are the footprints a burglar leaves. IOCFinder pulls them out of the report: domains, URLs, IP addresses and file hashes. Then Algorithm 1
         looks each one up online. A lookup result is kept only when it leads back to another indicator of the same
         report, so the graph grows only with infrastructure that is truly connected.
       </PhaseHead>

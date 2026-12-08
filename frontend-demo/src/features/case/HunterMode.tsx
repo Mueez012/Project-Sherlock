@@ -18,6 +18,8 @@ interface Props {
 // Time budgets offered (seconds). A choice for the demo, not from the paper: Algorithm 1 has no time limit there.
 const BUDGETS = [60, 120, 300] as const;
 const RECORDING = recordedRun as HuntRecording | null;
+// What the recorded run found online. Later rounds match against these too, so they are not that report's own indicators.
+const RECORDED_HUNTED = new Set((RECORDING?.events ?? []).flatMap((l) => (l.event.event === "done" ? l.event.hunted.map((h) => h.id) : [])));
 
 /** Plain words for the reasons Algorithm 1 gives when it does not look an indicator up (algorithm1.py). */
 const SKIPPED: Record<string, string> = {
@@ -62,8 +64,9 @@ export function HunterMode({ result, onHunted }: Props) {
   const [recorded, setRecorded] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const timers = useRef<number[]>([]);
-  const logEnd = useRef<HTMLTableRowElement>(null);
+  const logEnd = useRef<HTMLLIElement>(null);
   const started = useRef(0);
+  const replaying = useRef(false);
 
   useEffect(() => () => { controller.current?.abort(); timers.current.forEach(window.clearTimeout); }, []);
   useEffect(() => {
@@ -75,7 +78,8 @@ export function HunterMode({ result, onHunted }: Props) {
 
   const take = (event: HuntEvent, at: number) => {
     setLines((all) => [...all, { at, event }]);
-    if (event.event === "done") { setPhase("done"); onHunted(event); }
+    // A replayed recording is another run, maybe of another report: it never becomes this case's result.
+    if (event.event === "done") { setPhase("done"); if (!replaying.current) onHunted(event); }
     if (event.event === "error") { setPhase("failed"); setFailure(event.detail); }
   };
 
@@ -86,6 +90,7 @@ export function HunterMode({ result, onHunted }: Props) {
     setFailure("");
     setElapsed(0);
     setRecorded(isRecorded);
+    replaying.current = isRecorded;
     setPhase("running");
     onHunted(null);
     started.current = Date.now();
@@ -116,17 +121,39 @@ export function HunterMode({ result, onHunted }: Props) {
   const stop = () => { controller.current?.abort(); timers.current.forEach(window.clearTimeout); setPhase("idle"); };
 
   const done = lines.map((l) => l.event).find((e): e is HuntDone => e.event === "done") ?? null;
-  const graph = useMemo((): Graph | null => {
-    if (!done) return null;
-    const used = new Set(lines.map((l) => (l.event.event === "step" ? l.event.ioc : undefined)).filter(Boolean));
+  // The picture beside the log. It starts as the report's own indicators and grows while the hunt runs: each admitted
+  // step adds the results the stream names (at most 6 per step). When the hunt ends, the exact final graph replaces it.
+  const { graph, fresh } = useMemo((): { graph: Graph; fresh: Set<string> } => {
+    const steps = lines.map((l) => l.event).filter((e): e is HuntStep => e.event === "step");
+    const used = new Set(steps.map((e) => e.ioc).filter(Boolean));
     const base = { context: [], sources: [], passage_ids: [], evidence_ids: [], lookup_ids: [] };
-    const own = [...new Map(indicators.map((i) => [iocId(i), i])).entries()].map(([id, i]) => (
-      { ...base, id, type: i.type, value: i.value, origin: "report" as const, used: used.has(id) }));
-    const hunted = done.hunted.map((h) => ({ ...base, id: h.id, type: h.type, value: h.value, origin: "lookup" as const, used: used.has(h.id) }));
-    const edges = done.edges.map((e) => ({ id: `${e.src}|${e.dst}|${e.rel}`, left: e.src, right: e.dst, method_id: e.rel, ontology_label: e.rel, evidence_ids: [], lookup_ids: [] }));
-    return { nodes: [...own, ...hunted], edges } as Graph;
-  }, [done, lines, indicators]);
-  const fresh = useMemo(() => new Set([...(done?.hunted ?? []).map((h) => h.id), ...(graph?.edges ?? []).map((e) => e.id)]), [done, graph]);
+    // A recording brings its own report: its starting nodes are the indicators that run worked on or matched.
+    const start = recorded
+      ? [...new Set(steps.flatMap((e) => [e.ioc, ...(e.matched ?? [])]).filter((id): id is string => !!id && !RECORDED_HUNTED.has(id)))].map((id) => ({ id, type: id.split(":")[1] ?? "", value: value(id) }))
+      : [...new Map(indicators.map((i) => [iocId(i), i])).entries()].map(([id, i]) => ({ id, type: i.type, value: i.value }));
+    const own = start.map((n) => ({ ...base, ...n, origin: "report" as const, used: used.has(n.id) }));
+    const known = new Set(own.map((n) => n.id));
+    const edge = (src: string, dst: string, rel: string) => (
+      { id: `${src}|${dst}|${rel}`, left: src, right: dst, method_id: rel, ontology_label: rel, evidence_ids: [], lookup_ids: [] });
+    if (done) {
+      const hunted = done.hunted.map((h) => ({ ...base, id: h.id, type: h.type, value: h.value, origin: "lookup" as const, used: used.has(h.id) }));
+      const edges = done.edges.map((e) => edge(e.src, e.dst, e.rel));
+      return { graph: { nodes: [...own, ...hunted], edges } as Graph, fresh: new Set([...hunted.map((h) => h.id), ...edges.map((e) => e.id)]) };
+    }
+    const admitted = steps.filter((e) => e.admitted && e.ioc);
+    const grown = new Map<string, Omit<(typeof own)[number], "origin"> & { origin: "lookup" }>();
+    const edges = new Map<string, ReturnType<typeof edge>>();
+    for (const step of admitted) {
+      for (const id of step.found ?? []) {
+        if (!known.has(id) && !grown.has(id)) grown.set(id, { ...base, id, type: id.split(":")[1] ?? "", value: value(id), origin: "lookup" as const, used: false });
+        const e = edge(step.ioc as string, id, step.method ?? "");
+        edges.set(e.id, e);
+      }
+    }
+    const last = admitted.at(-1);
+    const latest = new Set(last ? (last.found ?? []).flatMap((id) => [id, `${last.ioc}|${id}|${last.method ?? ""}`]) : []);
+    return { graph: { nodes: [...own, ...grown.values()], edges: [...edges.values()] } as Graph, fresh: latest };
+  }, [done, lines, indicators, recorded]);
 
   const save = () => {
     const file: HuntRecording = {
@@ -174,49 +201,51 @@ export function HunterMode({ result, onHunted }: Props) {
         )}
       </div>
       {recorded && RECORDING && (
-        <p className="notice small">
+        <p className="recorded-note">
           Recorded run, not live: a real hunt on “{RECORDING.report}”, saved on {RECORDING.recorded_at.slice(0, 10)} and
           played back 8 times faster. Every line is what the IOC service reported then.
         </p>
       )}
       {failure && <p className="form-error" role="alert"><WarningCircle aria-hidden="true" weight="fill" /> The hunt stopped: {failure}</p>}
 
-      {phase !== "idle" && (
-        <div className="hunt-log table-scroll" role="log" aria-label="Algorithm 1, step by step">
-          <table className="data-table">
-            <thead><tr><th scope="col">Time</th><th scope="col">Indicator, round, lookup</th><th scope="col">Result</th><th scope="col">Graph</th></tr></thead>
-            <tbody>
-              {steps.map((l, i) => {
-                const d = describe(l.event);
-                return (
-                  <tr key={i} className={`verdict-${d.verdict}`}>
-                    <td className="tabular">{clock(l.at)}</td>
-                    <td className={d.verdict === "info" && !d.result ? "" : "mono"}>{d.what}</td>
-                    <td>{d.result}</td>
-                    <td>{d.verdict === "in" ? <span className="admit yes">Admitted</span> : d.verdict === "out" ? <span className="admit no">Not admitted</span> : ""}</td>
-                  </tr>
-                );
-              })}
-              {phase === "running" && <tr ref={logEnd} className="waiting"><td className="tabular">{clock(elapsed)}</td><td colSpan={3}>{steps.length ? "Working…" : "Starting the hunt…"} Lookups are paced, so a step can take 10 to 15 s.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {done && graph && (
-        <div className="hunt-result">
-          <p className="hunt-summary">
-            <b>{done.hunted.length}</b> new indicator{done.hunted.length === 1 ? "" : "s"} and <b>{done.edges.length}</b> connection{done.edges.length === 1 ? "" : "s"} from{" "}
-            <b>{done.lookups}</b> lookup{done.lookups === 1 ? "" : "s"}.{" "}
-            {done.stopped ? `Stopped early: ${done.stopped}. This is the graph found so far.` : "Every indicator had its five rounds."}
-          </p>
-          {done.edges.length === 0 && (
-            <p className="muted small">No lookup returned another indicator of this report, so line 26 admitted nothing. That is the rule working, not an error.</p>
+      <div className="hunter-body">
+        <div className="hunter-graph">
+          {done && (
+            <p className="hunt-summary">
+              <b>{done.hunted.length}</b> new indicator{done.hunted.length === 1 ? "" : "s"} and <b>{done.edges.length}</b> connection{done.edges.length === 1 ? "" : "s"} from{" "}
+              <b>{done.lookups}</b> lookup{done.lookups === 1 ? "" : "s"}.{" "}
+              {done.stopped ? `Stopped early: ${done.stopped}.` : "Every indicator had its five rounds."}
+              {done.edges.length === 0 && " No lookup returned another indicator of this report, so nothing was admitted. That is the rule working, not an error."}
+            </p>
           )}
           <GraphView graph={graph} selectedId={null} onSelect={() => undefined} fresh={fresh} />
-          {!recorded && <button type="button" className="button ghost" onClick={save}><DownloadSimple aria-hidden="true" /> Save this run as JSON</button>}
+          {done && !recorded && <button type="button" className="button ghost" onClick={save}><DownloadSimple aria-hidden="true" /> Save this run as JSON</button>}
         </div>
-      )}
+
+        <div className="hunt-feed" role="log" aria-label="Algorithm 1, step by step">
+          <h3>Live log</h3>
+          {phase === "idle" && <p className="muted">Nothing has run yet. Every step shows up here the moment it happens: the indicator, the round, the lookup, and whether its result matched another indicator of this report.</p>}
+          <ol>
+            {steps.map((l, i) => {
+              const d = describe(l.event);
+              return (
+                <li key={i} className={`feed-${d.verdict}`}>
+                  <span className="feed-time tabular">{clock(l.at)}</span>
+                  <span className={d.verdict === "info" && !d.result ? "feed-what" : "feed-what mono"}>{d.what}</span>
+                  {d.verdict !== "info" && <span className={`admit ${d.verdict === "in" ? "yes" : "no"}`}>{d.verdict === "in" ? "Match" : "No match"}</span>}
+                  {d.result && <span className="feed-result">{d.result}</span>}
+                </li>
+              );
+            })}
+            {phase === "running" && (
+              <li ref={logEnd} className="feed-waiting">
+                <span className="feed-time tabular">{clock(elapsed)}</span>
+                <span className="feed-what">{steps.length ? "Working…" : "Starting the hunt…"} Lookups are paced, so a step can take 10 to 15 s.</span>
+              </li>
+            )}
+          </ol>
+        </div>
+      </div>
     </div>
   );
 }

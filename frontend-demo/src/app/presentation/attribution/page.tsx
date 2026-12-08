@@ -14,7 +14,7 @@ function Strip({ cells, label }: { cells: ("a" | "b" | "noise" | "gone")[]; labe
 export default function AttributionPage() {
   return (
     <DemoShell>
-      <PhaseHead title="Attribution: which group does this graph look like?">
+      <PhaseHead title="Naming the burglar: which group does this graph look like?">
         The model reads a report&apos;s graph and scores each of the 25 threat groups. A graph attention network
         reads the links, MAMBA reads the story in order, and contrastive learning teaches it what makes one
         group&apos;s reports differ from another&apos;s.

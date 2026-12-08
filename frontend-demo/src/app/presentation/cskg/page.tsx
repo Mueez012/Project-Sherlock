@@ -51,7 +51,7 @@ const EDGES: EdgeFigureProps[] = [
 export default function CskgPage() {
   return (
     <DemoShell>
-      <PhaseHead title="One graph per report">
+      <PhaseHead title="Connecting everything: one graph per report">
         Everything found in a report is joined into one graph, the CSKG. It has three kinds of nodes: the
         sentences in story order, the tactics and techniques, and the indicators. Seven kinds of links connect them.
       </PhaseHead>

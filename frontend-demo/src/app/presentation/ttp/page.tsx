@@ -5,8 +5,8 @@ import { Block, Built, Flow, Numbers, PairBars, PaperVsOurs, PhaseHead } from "@
 export default function TtpPage() {
   return (
     <DemoShell>
-      <PhaseHead title="TTP Extractor: what the attacker did, sentence by sentence">
-        The extractor reads one sentence and says which ATT&amp;CK tactics and techniques it describes. A sentence
+      <PhaseHead title="Reading the behaviour: TTP Extractor">
+        Footprints look alike; the way a burglar works does not. The extractor reads one sentence and says which ATT&amp;CK tactics and techniques it describes. A sentence
         can carry several labels at once, out of {TTP.labels}.
       </PhaseHead>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsInSimple, ArrowsOutSimple, WarningCircle } from "@phosphor-icons/react";
+import { ArrowsInSimple, ArrowsOutSimple, Graph, WarningCircle } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -10,11 +10,11 @@ import { AttributionCard } from "@/features/analysis/AttributionCard";
 import { ReportViewer } from "@/features/analysis/ReportViewer";
 import { TechniqueTable } from "@/features/analysis/TechniqueTable";
 import { CskgCard } from "@/features/knowledge-graph/KnowledgeGraphCards";
-import type { HuntDone } from "@/lib/api/hunt";
+import { IndicatorList } from "@/features/analysis/IndicatorList";
+import { useStoredHunt } from "@/lib/huntStore";
 import { clearResult, useStoredResult } from "@/lib/useStoredResult";
 import type { AnalysisResult, Attribution, KnowledgeGraph } from "@/types/analysis";
 
-import { IocStep } from "./IocStep";
 import { TechniqueBoard } from "./TechniqueBoard";
 
 type Tab = "techniques" | "indicators" | "graph" | "attribution";
@@ -59,6 +59,12 @@ function Verdict({ attribution, onOpen }: { attribution: Attribution | null | un
   );
 }
 
+/** The sentences named in the address, /case#s=3,4, or null. */
+function fromHash(): number[] | null {
+  const picked = /^#s=([\d,]+)$/.exec(window.location.hash)?.[1];
+  return picked ? picked.split(",").map(Number) : null;
+}
+
 function Case({ result }: { result: AnalysisResult }) {
   const router = useRouter();
   const [tab, setTabState] = useState<Tab>("techniques");
@@ -66,9 +72,12 @@ function Case({ result }: { result: AnalysisResult }) {
   const setTab = (t: Tab) => { setTabState(t); if (t === "graph") setGraphSeen(true); };
   const [wide, setWide] = useState(false);
   const [technique, setTechnique] = useState<string | null>(null);
-  const [sentences, setSentences] = useState<number[] | null>(null);
-  const [nonce, setNonce] = useState(0);
-  const [hunt, setHunt] = useState<HuntDone | null>(null);
+  const [sentences, setSentences] = useState<number[] | null>(fromHash);
+  const [nonce, setNonce] = useState(() => (fromHash() ? 1 : 0));
+  const hunt = useStoredHunt(result.id);
+  // Coming back from the Indicators screen with "Show in report" (/case#s=3,4): the hash is read once, into the
+  // first state below, and then removed from the address.
+  useEffect(() => { if (window.location.hash.startsWith("#s=")) window.history.replaceState(null, "", "/case"); }, []);
 
   const toSheet = () => {
     setWide(false);
@@ -159,14 +168,20 @@ function Case({ result }: { result: AnalysisResult }) {
           </div>
 
           <div className="panel" role="tabpanel" id="panel-indicators" aria-labelledby="tab-indicators" hidden={tab !== "indicators"}>
-            <IocStep result={result} onShowSentences={showSentences} onHunted={setHunt} />
+            <IndicatorList indicators={indicators} />
+            {indicators.length > 0 && (
+              <div className="ioc-cta">
+                <p><b>See how they connect.</b> Look the indicators up online, by hand or with the automatic hunter, and watch the graph grow.</p>
+                <Link className="button primary" href="/case/indicators"><Graph aria-hidden="true" /> Open the indicator graph</Link>
+              </div>
+            )}
           </div>
 
           <div className="panel" role="tabpanel" id="panel-graph" aria-labelledby="tab-graph" hidden={tab !== "graph"}>
             {added > 0 && hunt && (
               <p className="panel-note">
                 Showing {hunt.hunted.length} hunted indicator{hunt.hunted.length === 1 ? "" : "s"} and {hunt.edges.length} indicator-to-indicator
-                link{hunt.edges.length === 1 ? "" : "s"} from the hunter run. The attribution was computed before the hunt and does not use them.
+                link{hunt.edges.length === 1 ? "" : "s"} from the last hunter run. The attribution was computed before the hunt and does not use them.
               </p>
             )}
             {graph

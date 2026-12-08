@@ -5,7 +5,7 @@ import { Bars, Block, Built, Numbers, PaperVsOurs, PhaseHead, SplitBar, fmt } fr
 export default function DatasetPage() {
   return (
     <DemoShell>
-      <PhaseHead title="Two datasets, cleaned and locked">
+      <PhaseHead title="The case files: two datasets, cleaned and locked">
         The paper trains on two datasets. D1 teaches the model to spot attack techniques in a sentence. D2 teaches it
         which threat group wrote a whole report. We rebuilt both from the raw files and locked them with checksums.
       </PhaseHead>

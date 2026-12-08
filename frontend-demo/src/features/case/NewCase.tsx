@@ -9,16 +9,17 @@ import { toAnalysisResult } from "@/lib/adapt";
 import { ApiError, MAX_TEXT_CHARS, analyze, analyzeFile } from "@/lib/api/client";
 import { saveResult } from "@/lib/resultStore";
 import { ACCEPT_ATTR, MAX_UPLOAD_MB, formatBytes, validateUpload } from "@/lib/upload";
+import { Story } from "@/components/Story";
 import { useStoredResult } from "@/lib/useStoredResult";
 
 type Source = "file" | "text";
 
-// What happens to a report, in the order it happens (hub workflow, src/threatmamba/pipeline).
-const STEPS = [
-  ["Reads every sentence", "and labels it with the ATT&CK techniques it describes."],
-  ["Pulls out the indicators", "domains, URLs, IP addresses and file hashes."],
-  ["Builds the case graph", "sentences, techniques and indicators, linked."],
-  ["Names the likely group", "one of 25 known threat groups, with the evidence."],
+// What comes back, in the colours the whole app uses for them (tokens.css: blue, yellow, green, orange).
+const RETURNS = [
+  ["blue", "Techniques", "what the attacker did, sentence by sentence"],
+  ["yellow", "Indicators", "the traces: domains, addresses, file hashes"],
+  ["green", "Connections", "which traces lead to each other"],
+  ["orange", "The group", "the most likely of 25 known threat groups"],
 ] as const;
 
 /** The start screen: put a report on the desk. The blank sheet is the drop zone; the result opens as a case. */
@@ -81,52 +82,69 @@ export function NewCase() {
   };
 
   return (
-    <div className="start-grid">
-      <form onSubmit={submit} noValidate className={`sheet blank${dragging ? " dragging" : ""}${busy ? " reading" : ""}`}
+    <>
+      <section className="start-top">
+        <div className="start-copy">
+          <h1>Name the group behind an attack, from the report alone.</h1>
+          <p>
+            Five burglars use the same tools and leave the same footprints. Traces alone can&apos;t tell them apart.
+            How they act, in what order, and how their traces connect can.
+          </p>
+        </div>
+        <Story />
+      </section>
+
+      <form onSubmit={submit} noValidate className={`drop${dragging ? " dragging" : ""}${busy ? " reading" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-        <h1>Put a threat report on the desk.</h1>
         {busy ? (
-          <p className="sheet-busy" aria-live="polite">
-            Reading {source === "file" ? file?.name : "the pasted text"}. <span className="tabular">{seconds} s</span>
+          <p className="drop-busy" aria-live="polite">
+            <b>Reading {source === "file" ? file?.name : "the pasted text"}</b> <span className="tabular">{seconds} s</span>
             <small>The models run on this machine&apos;s processor, so a long report takes a few minutes.</small>
           </p>
-        ) : source === "file" ? (
-          <div className="sheet-drop">
-            <input id={`${ids}-file`} type="file" className="sr-only" accept={ACCEPT_ATTR} onChange={(e) => pick(e.target.files?.[0] ?? null)} />
-            <label htmlFor={`${ids}-file`} className="button secondary large">{file ? "Choose another file" : "Choose a file"}</label>
-            <p>{file
-              ? <><b>{file.name}</b> {formatBytes(file.size)}</>
-              : <>or drop it anywhere on this sheet. PDF, DOCX, HTML, Markdown, TXT or STIX 2.1 JSON, up to {MAX_UPLOAD_MB} MB.</>}</p>
-          </div>
         ) : (
-          <div className="sheet-write">
-            <label htmlFor={`${ids}-text`} className="sr-only">Report text</label>
-            <textarea id={`${ids}-text`} value={text} placeholder="Paste the report text here." onChange={(e) => setText(e.target.value)} />
-          </div>
-        )}
-        {error && <p className="form-error" role="alert"><WarningCircle aria-hidden="true" weight="fill" /> {error}</p>}
-        {!busy && (
-          <div className="sheet-actions">
-            <button type="submit" className="button primary large">Open the case</button>
-            <button type="button" className="link-button" onClick={() => { setSource(source === "file" ? "text" : "file"); setError(""); }}>
-              {source === "file" ? "Paste text instead" : "Upload a file instead"}
-            </button>
-          </div>
+          <>
+            <div className="drop-main">
+              <h2>Drop a threat report</h2>
+              {source === "file" ? (
+                <p>{file
+                  ? <><b>{file.name}</b> {formatBytes(file.size)}</>
+                  : <>PDF, DOCX, HTML, Markdown, TXT or STIX 2.1 JSON, up to {MAX_UPLOAD_MB} MB.</>}</p>
+              ) : (
+                <>
+                  <label htmlFor={`${ids}-text`} className="sr-only">Report text</label>
+                  <textarea id={`${ids}-text`} value={text} rows={6} placeholder="Paste the report text here." onChange={(e) => setText(e.target.value)} />
+                </>
+              )}
+              {error && <p className="form-error" role="alert"><WarningCircle aria-hidden="true" weight="fill" /> {error}</p>}
+            </div>
+            <div className="drop-actions">
+              {source === "file" && (
+                <>
+                  <input id={`${ids}-file`} type="file" className="sr-only" accept={ACCEPT_ATTR} onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+                  <label htmlFor={`${ids}-file`} className="button secondary large">{file ? "Choose another file" : "Choose a file"}</label>
+                </>
+              )}
+              <button type="submit" className="button primary large">Open the case</button>
+              <button type="button" className="link-button" onClick={() => { setSource(source === "file" ? "text" : "file"); setError(""); }}>
+                {source === "file" ? "Paste text instead" : "Upload a file instead"}
+              </button>
+            </div>
+          </>
         )}
       </form>
 
-      <aside className="start-side">
-        <h2>What Sherlock does with it</h2>
-        <ol className="start-steps">
-          {STEPS.map(([what, detail]) => <li key={what}><b>{what}</b> {detail}</li>)}
-        </ol>
-        <p className="muted small">Then look the indicators up online yourself, or let the hunter do it and watch every step.</p>
-        {open && !busy && (
-          <p className="start-open"><Link href="/case">Back to the open case: {open.document.filename ?? "Pasted report"}</Link></p>
-        )}
-        <Engine />
-      </aside>
-    </div>
+      <div className="start-foot">
+        <ul className="returns" aria-label="What comes back">
+          {RETURNS.map(([hue, what, detail]) => (
+            <li key={what}><span className={`dot dot-${hue}`} aria-hidden="true" /><b>{what}</b> {detail}</li>
+          ))}
+        </ul>
+        <div className="start-status">
+          {open && !busy && <Link href="/case">Back to the open case: {open.document.filename ?? "Pasted report"}</Link>}
+          <Engine />
+        </div>
+      </div>
+    </>
   );
 }
 

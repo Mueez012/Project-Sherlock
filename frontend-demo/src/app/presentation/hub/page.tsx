@@ -17,7 +17,7 @@ const STEPS: { who: "hub" | "ttp" | "ioc"; what: string; how: string }[] = [
 export default function HubPage() {
   return (
     <DemoShell>
-      <PhaseHead title="The hub: one door, two services">
+      <PhaseHead title="How it runs: one hub, two services">
         The website talks only to the hub. The hub reads the report, calls the TTP service and the IOC service, and
         joins their answers. The services never call each other, so each one can be built and tested alone.
       </PhaseHead>
