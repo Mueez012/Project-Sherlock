@@ -213,9 +213,11 @@ def unhuntable(ioc_type: str, value: str) -> str:
 
 
 def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_seconds: float | None = None,
-         wait_budget: bool = True, log=print) -> dict:
+         wait_budget: bool = True, log=print, on_step=None) -> dict:
     """wait_budget=False (the website): a used-up daily budget skips the lookup instead of waiting for tomorrow.
-    max_seconds: stop hunting after this long and return the graph found so far (None: no time limit)."""
+    max_seconds: stop hunting after this long and return the graph found so far (None: no time limit).
+    on_step: called with every step as it is recorded (the website's live log); a lookup step also carries its
+    first outputs and the candidates they matched. It changes nothing about the hunt."""
     deadline = None if max_seconds is None else time.monotonic() + max_seconds
     if hasattr(selector, "deadline"):
         selector.deadline = deadline
@@ -235,6 +237,12 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
     ratings: dict[tuple[str, str], int] = {}
     edges: dict[tuple[str, str, str], dict] = {}
     steps, lookups = [], 0
+
+    def record(step: dict, **live) -> None:
+        steps.append(step)
+        if on_step is not None:
+            on_step({**step, **live})
+
     memo: dict[tuple[str, str], object] = {}      # a method repeated in a later round reuses its result (= cache)
     stopped = ""
     try:
@@ -247,13 +255,13 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
             methods = [m["Method"] for m in method_table(node["type"])]
             why = unhuntable(node["type"], node["value"])
             if why:
-                steps.append({"ioc": o_id, "skipped": why})
+                record({"ioc": o_id, "skipped": why})
                 continue
             if not methods:
-                steps.append({"ioc": o_id, "skipped": "no implemented method for this type"})
+                record({"ioc": o_id, "skipped": "no implemented method for this type"})
                 continue
             if not (set(order) - used):
-                steps.append({"ioc": o_id, "skipped": "O - O_used is empty: line 26 cannot pass"})
+                record({"ioc": o_id, "skipped": "O - O_used is empty: line 26 cannot pass"})
                 continue
             for m in methods:
                 tried.setdefault(m, 0)
@@ -267,6 +275,8 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                           "methods": [m["Method"] for m in method_table(nodes[x]["type"])],
                           "method_info": method_table(nodes[x]["type"])} for x in need]
                 check_time(deadline)
+                if on_step is not None:
+                    on_step({"rating": len(items), "model": getattr(selector, "model", "")})
                 got = selector.rate(items)
                 for it in items:
                     for m in it["methods"]:
@@ -283,7 +293,7 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                     ioc = IOC(node["value"], node["type"], node["context"][:3], "ioc_hunter algorithm1")
                     fresh = (o_id, m) not in memo
                     if fresh and time.time() < PAUSED.get(m.split(".")[0], 0):
-                        steps.append({"ioc": o_id, "round": t, "method": m, "error": "source_paused"})
+                        record({"ioc": o_id, "round": t, "method": m, "error": "source_paused"})
                         memo[(o_id, m)], fresh = None, False
                     while fresh:
                         check_time(deadline)
@@ -309,22 +319,23 @@ def hunt(iocs: list[IOC], client, selector, *, max_lookups: int = 60, max_second
                                     time.sleep(wait)
                                     continue
                             memo[(o_id, m)] = None
-                            steps.append({"ioc": o_id, "round": t, "method": m, "error": exc.status})
+                            record({"ioc": o_id, "round": t, "method": m, "error": exc.status})
                             break
-                    record = memo[(o_id, m)]
+                    found = memo[(o_id, m)]
                     lookups += fresh
                     tried[m] += 1                                                     # line 37
-                    if record is None:
+                    if found is None:
                         continue
                     outs = {}
-                    for out in record.outputs:
+                    for out in found.outputs:
                         try:
                             outs[key(out)] = out
                         except ValueError:
                             continue
                     overlap = set(outs) & (set(order) - used)                         # line 26
-                    steps.append({"ioc": o_id, "round": t, "method": m, "status": record.status, "outputs": len(outs),
-                                  "admitted": bool(overlap), "lookup_id": record.id})
+                    record({"ioc": o_id, "round": t, "method": m, "status": found.status, "outputs": len(outs),
+                            "admitted": bool(overlap), "lookup_id": found.id},
+                           cached=not fresh, found=list(outs)[:6], matched=sorted(overlap)[:6])
                     if overlap:
                         for k2, out in outs.items():                                  # line 28
                             if k2 not in nodes:

@@ -12,6 +12,9 @@ and gives each one every hub sentence whose matches contain it, skipping hub sen
 section IOC-hunter excluded. IOC-hunter's values, types, context and source are passed on unchanged.
 """
 
+import json
+from collections.abc import Iterator
+
 import httpx
 from pydantic import BaseModel, ValidationError
 
@@ -20,6 +23,7 @@ from threatmamba.contracts import IOC, IOCEdge, IOCType
 
 EXTRACT_PATH = "/v1/extract"
 HUNT_PATH = "/v1/hunt"  # IOCHunter, paper Algorithm 1: IOCs found by online lookups and the IOC-IOC edges
+HUNT_STREAM_PATH = "/v1/hunt/stream"  # the same hunt, reported while it runs (JSON lines)
 ENCODE_PATH = "/v1/encode"  # the SecureBERT step after the IOC graph (paper Fig. 1): one vector per IOC
 HEALTH_PATH = "/health"
 # The hub sets no time limit on a service's work: each service decides how long its work may take (the IOC
@@ -127,6 +131,38 @@ class IOCServiceExtractor:
             if h.type in known
         ]
         return hunted, body.edges
+
+    def hunt_stream(
+        self, items: list[tuple[str, IOC]], max_lookups: int = 60, max_seconds: float | None = None
+    ) -> Iterator[bytes]:
+        """IOCHunter on one report's IOCs, reported while it runs: the IOC service's JSON lines, passed on unchanged
+        (start, one line per step, then done or error). Raises ServiceError when the hunt cannot start; a connection
+        lost later ends the stream with an error line."""
+        payload: dict = {
+            "iocs": [{"id": key, "type": str(i.type), "value": i.value, "context": i.context} for key, i in items],
+            "max_lookups": max_lookups,
+        }
+        if max_seconds is not None:
+            payload["max_seconds"] = max_seconds
+        client = self._client()
+        try:
+            response = client.send(client.build_request("POST", HUNT_STREAM_PATH, json=payload), stream=True)
+            response.raise_for_status()
+        except httpx.HTTPError as e:
+            client.close()
+            raise ServiceError("ioc", f"{type(e).__name__}: {e}") from e
+
+        def lines() -> Iterator[bytes]:
+            try:
+                yield from response.iter_bytes()
+            except httpx.HTTPError as e:
+                yield json.dumps({"event": "error", "detail": f"connection to the IOC service lost: {e}"}).encode()
+                yield b"\n"
+            finally:
+                response.close()
+                client.close()
+
+        return lines()
 
     def encode(self, items: list[tuple[str, IOC]]) -> dict[str, list[float]]:
         """SecureBERT vector of each IOC from its context, keyed by the id given with it."""

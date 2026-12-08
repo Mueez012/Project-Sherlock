@@ -145,6 +145,14 @@ class AnalyzeRequest(BaseModel):
         return self
 
 
+class HuntRequest(BaseModel):
+    """A report's indicators to hunt with IOCHunter (POST /api/hunt/stream). max_seconds asks for a shorter time
+    budget than the IOC service's own; the service never allows a longer one."""
+
+    iocs: list[IOC] = Field(min_length=1, max_length=500)
+    max_seconds: float | None = Field(default=None, gt=0)
+
+
 class SentenceSpan(BaseModel):
     """Where a timeline sentence sits in the analysed text: text[start:end], and its page for a PDF."""
 

@@ -84,3 +84,19 @@ def test_time_budget_stops_the_hunt_and_keeps_the_graph():
     assert g["stopped"] == "time budget used up" and client.calls == [] and len(g["nodes"]) == 2
     g = hunt(iocs, client, FakeSelector({"rapiddns.domain_to_ipv4"}), max_seconds=600)
     assert g["stopped"] == "" and g["edges"]
+
+
+def test_on_step_reports_every_step_live_and_changes_nothing():
+    answers = {("evil.example", "rapiddns.domain_to_ipv4"): [("ipv4", "192.0.2.10"), ("ipv4", "198.51.100.7")]}
+    iocs = [IOC("evil.example", "domain"), IOC("192.0.2.10", "ipv4")]
+    quiet = hunt(iocs, FakeClient(answers), FakeSelector({"rapiddns.domain_to_ipv4"}))
+    seen = []
+    live = hunt(iocs, FakeClient(answers), FakeSelector({"rapiddns.domain_to_ipv4"}), on_step=seen.append)
+    assert live["steps"] == quiet["steps"] and live["edges"] == quiet["edges"]
+    assert seen[0] == {"rating": 2, "model": "fake"}                        # the LLM call is announced first
+    first = next(s for s in seen if s.get("method") == "rapiddns.domain_to_ipv4")
+    assert first["admitted"] and first["matched"] == ["IOC:ipv4:192.0.2.10"] and not first["cached"]
+    assert set(first["found"]) == {"IOC:ipv4:192.0.2.10", "IOC:ipv4:198.51.100.7"}
+    assert [s for s in seen if "rating" not in s] == [
+        {**a, **{k: b[k] for k in ("cached", "found", "matched") if k in b}}
+        for a, b in zip(live["steps"], [s for s in seen if "rating" not in s])]

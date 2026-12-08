@@ -79,3 +79,46 @@ def test_methods_lists_the_catalogue():
         ).json()
     }
     assert "rapiddns.domain_to_ipv4" in ids
+
+
+def test_hunt_stream_reports_steps_then_the_result(monkeypatch):
+    """POST /v1/hunt/stream: JSON lines (start, steps, done) with the hub's ids; the budget is capped by the service."""
+    import json as _json
+
+    from ioc_hunter import algorithm1
+
+    def fake_hunt(iocs, client, selector, *, max_lookups, max_seconds, wait_budget, on_step):
+        fake_hunt.max_seconds = max_seconds
+        on_step({"rating": 2, "model": "fake"})
+        on_step({"ioc": "IOC:domain:evil.example", "round": 0, "method": "rapiddns.domain_to_ipv4", "status": "ok",
+                 "outputs": 1, "admitted": True, "lookup_id": "x", "cached": False,
+                 "found": ["IOC:ipv4:192.0.2.10"], "matched": ["IOC:ipv4:192.0.2.10"]})
+        return {"nodes": [{"id": "IOC:domain:evil.example", "type": "domain", "value": "evil.example", "context": [],
+                           "origin": "report"},
+                          {"id": "IOC:ipv4:192.0.2.10", "type": "ipv4", "value": "192.0.2.10", "context": [],
+                           "origin": "report"}],
+                "edges": [{"src": "IOC:domain:evil.example", "dst": "IOC:ipv4:192.0.2.10",
+                           "method": "rapiddns.domain_to_ipv4"}],
+                "lookups": 1, "stopped": "", "llm": {"model": "fake"}}
+
+    monkeypatch.setattr(algorithm1, "hunt", fake_hunt)
+    monkeypatch.setenv("IOC_HUNTER_MAX_SECONDS", "300")
+    body = {"iocs": [{"id": "a", "type": "domain", "value": "evil.example"},
+                     {"id": "b", "type": "ipv4", "value": "192.0.2.10"}], "max_seconds": 9999}
+    response = client.post("/v1/hunt/stream", json=body)
+    events = [_json.loads(line) for line in response.text.splitlines()]
+    assert [e["event"] for e in events] == ["start", "step", "step", "done"]
+    assert fake_hunt.max_seconds == 300 and events[0]["max_seconds"] == 300          # never longer than the service's own
+    assert events[2]["ioc"] == "a" and events[2]["matched"] == ["b"] and events[2]["admitted"]
+    assert events[3]["edges"] == [{"src": "a", "dst": "b", "rel": "rapiddns.domain_to_ipv4"}] and events[3]["stopped"] == ""
+
+
+def test_hunt_stream_reports_a_failure_in_the_stream(monkeypatch):
+    from ioc_hunter import algorithm1
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("GROQ_API_KEY is not set")
+
+    monkeypatch.setattr(algorithm1, "hunt", broken)
+    response = client.post("/v1/hunt/stream", json={"iocs": [{"id": "a", "type": "domain", "value": "evil.example"}]})
+    assert response.text.splitlines()[-1] == '{"event": "error", "detail": "GROQ_API_KEY is not set"}'

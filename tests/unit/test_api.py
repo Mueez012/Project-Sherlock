@@ -325,3 +325,39 @@ def test_no_attribution_without_a_trained_cta_model(monkeypatch):
 
 def test_stub_mode_has_no_attribution():
     assert client.post("/api/analyze", json={"text": "They sent a phishing email."}).json()["attribution"] is None
+
+
+def test_hunt_stream_passes_the_ioc_services_lines_on_with_cskg_ids(monkeypatch):
+    monkeypatch.setenv("TM_IOC_MODE", "real")
+    monkeypatch.setenv("TM_IOC_HUNT_MAX_LOOKUPS", "7")
+    asked = {}
+    stream = (
+        b'{"event": "start", "iocs": 2}\n'
+        b'{"event": "step", "ioc": "IOC:domain:evil.example", "admitted": true}\n'
+        b'{"event": "done", "hunted": [], "edges": [], "stopped": ""}\n'
+    )
+
+    def handler(request):
+        asked["path"], asked["body"] = request.url.path, json.loads(request.content)
+        return httpx.Response(200, content=stream, headers={"content-type": "application/x-ndjson"})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(main, "IOCServiceExtractor", lambda url, **kw: IOCServiceExtractor(url, transport, **kw))
+    iocs = [
+        {"type": "domain", "value": "evil.example", "context": ["c2 domain"]},
+        {"type": "ipv4", "value": "192.0.2.10"},
+    ]
+    r = client.post("/api/hunt/stream", json={"iocs": iocs, "max_seconds": 120})
+    assert r.status_code == 200 and r.content == stream
+    assert asked["path"] == "/v1/hunt/stream"
+    assert asked["body"]["max_seconds"] == 120 and asked["body"]["max_lookups"] == 7
+    assert [i["id"] for i in asked["body"]["iocs"]] == ["IOC:domain:evil.example", "IOC:ipv4:192.0.2.10"]
+
+
+def test_hunt_stream_is_a_503_in_stub_mode_or_when_the_ioc_service_is_down(monkeypatch):
+    body = {"iocs": [{"type": "domain", "value": "evil.example"}]}
+    assert client.post("/api/hunt/stream", json=body).status_code == 503  # stub mode: there is no IOC service to ask
+    monkeypatch.setenv("TM_IOC_MODE", "real")
+    monkeypatch.setenv("TM_IOC_URL", NOBODY)
+    r = client.post("/api/hunt/stream", json=body)
+    assert r.status_code == 503 and r.json()["detail"].startswith("ioc service unavailable")

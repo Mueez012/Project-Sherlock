@@ -8,6 +8,7 @@ plus sentence_matches from find_sentence_iocs() when hub sentences are sent.
 POST /v1/encode: SecureBERT vector of each IOC from its context (paper Fig. 1, after the IOC graph).
 POST /v1/lookup: one directed lookup with its exact call-scoped stored record.
 POST /v1/hunt: IOCHunter (paper Algorithm 1, algorithm1.hunt) on one report's IOCs: hunted IOCs and IOC-IOC edges.
+POST /v1/hunt/stream: the same hunt, reported while it runs: one JSON line per step, then the result.
 GET /v1/methods: the method catalogue, as the CLI and MCP list it.
 GET /health: 200 when the extraction dependencies are loaded.
 
@@ -19,12 +20,15 @@ browser extra.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import queue
+import threading
 from dataclasses import asdict
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import encoding
@@ -131,33 +135,73 @@ def hunt_max_seconds() -> float:
     return float(os.environ.get("IOC_HUNTER_MAX_SECONDS", "1800"))
 
 
+def run_hunt(req: HuntRequest, max_seconds: float, on_step=None) -> dict:
+    """Algorithm 1 over the report's IOCs, answered with the hub's node ids. on_step gets every step as it happens."""
+    from .algorithm1 import GroqSelector, hunt, key
+
+    given, iocs = {}, []
+    for item in req.iocs:
+        ioc = IOC(item.value, item.type, list(item.context), "hub report")
+        try:
+            given[key(ioc)] = item.id
+        except ValueError:
+            continue
+        iocs.append(ioc)
+
+    def named(step: dict) -> None:                    # the report's own IOCs keep the ids the hub gave them
+        step = {**step, **({"ioc": given.get(step["ioc"], step["ioc"])} if "ioc" in step else {})}
+        for field in ("found", "matched"):
+            if field in step:
+                step[field] = [given.get(k, k) for k in step[field]]
+        on_step(step)
+
+    g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups, max_seconds=max_seconds,
+             wait_budget=False, on_step=named if on_step else None)
+    ids = {n["id"]: given.get(n["id"], n["id"]) for n in g["nodes"]}
+    hunted = [{"id": n["id"], "type": n["type"], "value": n["value"], "context": n["context"][:8],
+               "hunted_by": n["origin"].removeprefix("hunted:")} for n in g["nodes"] if n["origin"] != "report"]
+    edges = [{"src": ids[e["src"]], "dst": ids[e["dst"]], "rel": e["method"]} for e in g["edges"]]
+    return {"hunted": hunted, "edges": edges, "lookups": g["lookups"], "llm_model": g["llm"]["model"],
+            "stopped": g["stopped"]}
+
+
 @app.post("/v1/hunt")
 async def hunt_report(req: HuntRequest):
     """Algorithm 1 over the report's IOCs. Lookups are cached in the local store, so a repeated report is fast."""
-    from .algorithm1 import GroqSelector, hunt, key
-
-    def run() -> dict:
-        given, iocs = {}, []
-        for item in req.iocs:
-            ioc = IOC(item.value, item.type, list(item.context), "hub report")
-            try:
-                given[key(ioc)] = item.id
-            except ValueError:
-                continue
-            iocs.append(ioc)
-        g = hunt(iocs, lookup_client(), GroqSelector(), max_lookups=req.max_lookups,
-                 max_seconds=hunt_max_seconds(), wait_budget=False)
-        ids = {n["id"]: given.get(n["id"], n["id"]) for n in g["nodes"]}
-        hunted = [{"id": n["id"], "type": n["type"], "value": n["value"], "context": n["context"][:8],
-                   "hunted_by": n["origin"].removeprefix("hunted:")} for n in g["nodes"] if n["origin"] != "report"]
-        edges = [{"src": ids[e["src"]], "dst": ids[e["dst"]], "rel": e["method"]} for e in g["edges"]]
-        return {"hunted": hunted, "edges": edges, "lookups": g["lookups"], "llm_model": g["llm"]["model"],
-                "stopped": g["stopped"]}
-
     try:
-        return await asyncio.to_thread(run)
+        return await asyncio.to_thread(run_hunt, req, hunt_max_seconds())
     except RuntimeError as exc:                       # no GROQ_API_KEY, or Groq unreachable
         return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+class HuntStreamRequest(HuntRequest):
+    max_seconds: float | None = Field(default=None, gt=0)   # a shorter budget than IOC_HUNTER_MAX_SECONDS, never longer
+
+
+@app.post("/v1/hunt/stream")
+def hunt_stream(req: HuntStreamRequest) -> StreamingResponse:
+    """The same hunt as /v1/hunt, reported while it runs, as JSON lines:
+    {"event": "start", ...}, then {"event": "step", ...} for every step Algorithm 1 records (and for each LLM
+    rating call), then {"event": "done", ...} with /v1/hunt's answer, or {"event": "error", "detail": ...}."""
+    budget = min(req.max_seconds or hunt_max_seconds(), hunt_max_seconds())
+    events: queue.Queue = queue.Queue()
+
+    def work() -> None:
+        try:
+            events.put({"event": "start", "iocs": len(req.iocs), "max_seconds": budget, "max_lookups": req.max_lookups})
+            result = run_hunt(req, budget, on_step=lambda step: events.put({"event": "step", **step}))
+            events.put({"event": "done", **result})
+        except Exception as exc:                      # no GROQ_API_KEY, Groq unreachable, or a bug: say so in the stream
+            events.put({"event": "error", "detail": str(exc) or type(exc).__name__})
+        finally:
+            events.put(None)
+
+    def lines():
+        threading.Thread(target=work, daemon=True).start()
+        while (event := events.get()) is not None:
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 @app.post("/v1/lookup")

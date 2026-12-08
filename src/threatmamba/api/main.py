@@ -16,14 +16,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from threatmamba import __version__
 from threatmamba.api.investigations import router as investigation_router
 from threatmamba.attribution import attribute
 from threatmamba.clients import IOCServiceExtractor, ServiceError, TTPServiceExtractor
-from threatmamba.contracts import CSKG, IOC, AnalyzeRequest, AnalyzeResponse, SentenceSpan
+from threatmamba.contracts import CSKG, IOC, AnalyzeRequest, AnalyzeResponse, HuntRequest, SentenceSpan
 from threatmamba.cskg.assemble import TTPPart, assemble_cskg
 from threatmamba.cskg.builder import ioc_id
 from threatmamba.documents import DocumentError, extract_text
@@ -203,6 +203,23 @@ async def analyze_file(file: UploadFile) -> AnalyzeResponse:
     if len(doc.text) > MAX_DOCUMENT_CHARS:
         raise HTTPException(status_code=413, detail=f"the file's text is longer than {MAX_DOCUMENT_CHARS:,} characters")
     return await run_in_threadpool(_analyze_text, doc.text, doc.page_of, doc.declared_ttps, doc.warnings, doc.regions)
+
+
+@app.post("/api/hunt/stream")
+def hunt_stream(req: HuntRequest) -> StreamingResponse:
+    """IOCHunter (paper Algorithm 1) on a report's indicators, reported while it runs: the IOC service's JSON lines
+    (start, one per step, then done with the hunted IOCs and IOC-IOC edges, or error). Node ids are the CSKG's.
+    The analysis itself is not changed by this; it is the website's "Hunter" view of the same algorithm."""
+    if ioc_mode() is not Mode.real:
+        raise HTTPException(status_code=503, detail="ioc service unavailable: the IOC module is in stub mode")
+    unique = {ioc_id(i): i for i in req.iocs}
+    try:
+        lines = IOCServiceExtractor(ioc_url()).hunt_stream(
+            list(unique.items()), ioc_hunt_max_lookups(), req.max_seconds
+        )
+    except ServiceError as e:
+        raise _service_error(e) from e
+    return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
 @app.get("/", include_in_schema=False)
