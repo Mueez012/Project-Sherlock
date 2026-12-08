@@ -92,7 +92,7 @@ export function HunterMode({ result, onHunted }: Props) {
     setRecorded(isRecorded);
     replaying.current = isRecorded;
     setPhase("running");
-    onHunted(null);
+    if (!isRecorded) onHunted(null);   // a replay leaves the case's own hunt result alone
     started.current = Date.now();
   };
 
@@ -239,7 +239,7 @@ export function HunterMode({ result, onHunted }: Props) {
             })}
             {phase === "running" && (
               <li ref={logEnd} className="feed-waiting">
-                <span className="feed-time tabular">{clock(elapsed)}</span>
+                <span className="feed-time tabular">{clock(recorded ? lines.at(-1)?.at ?? 0 : elapsed)}</span>
                 <span className="feed-what">{steps.length ? "Working…" : "Starting the hunt…"} Lookups are paced, so a step can take 10 to 15 s.</span>
               </li>
             )}

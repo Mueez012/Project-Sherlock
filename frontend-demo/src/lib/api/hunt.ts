@@ -43,7 +43,12 @@ export async function streamHunt(indicators: Indicator[], maxSeconds: number, on
   });
   if (!response.ok || !response.body) {
     let detail = `HTTP ${response.status}`;
-    try { detail = String((await response.json()).detail ?? detail); } catch { /* keep the status */ }
+    try {
+      const told: unknown = (await response.json()).detail;
+      // FastAPI's 422 detail is a list of problems, each with a msg
+      if (Array.isArray(told)) detail = told.map((t) => String((t as { msg?: unknown }).msg ?? JSON.stringify(t))).join("; ");
+      else if (told) detail = String(told);
+    } catch { /* keep the status */ }
     throw new Error(detail);
   }
   const reader = response.body.getReader();

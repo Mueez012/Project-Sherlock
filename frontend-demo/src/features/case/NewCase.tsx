@@ -69,10 +69,15 @@ export function NewCase() {
       const response = source === "file" && file
         ? await analyzeFile(file, controller.current.signal)
         : await analyze(text, controller.current.signal);
-      saveResult(toAnalysisResult({
+      const kept = saveResult(toAnalysisResult({
         text, incidentName: name, response, processingMs: Math.round(performance.now() - started),
         filename: source === "file" ? file?.name : null, sizeBytes: source === "file" ? file?.size : null,
       }));
+      if (!kept) {
+        setError("The analysis finished, but the result is too large for this browser tab to keep. Try a shorter report.");
+        setBusy(false);
+        return;
+      }
       router.push("/case");
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;

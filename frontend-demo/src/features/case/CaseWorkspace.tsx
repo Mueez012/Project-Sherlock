@@ -99,7 +99,11 @@ function Case({ result }: { result: AnalysisResult }) {
     const nodes = hunt.hunted.filter((h) => !known.has(h.id)).map((h) => (
       { id: h.id, kind: "ioc" as const, label: h.value, title: `${h.type}, found by ${h.hunted_by}`, sentence_indices: [] }));
     const all = new Set([...known, ...nodes.map((n) => n.id)]);
-    const edges = hunt.edges.filter((e) => all.has(e.src) && all.has(e.dst)).map((e) => ({ src: e.src, dst: e.dst, rel: "ioc_ioc" as const }));
+    // one line per pair of indicators, whichever lookup or direction found it, and none the graph already has
+    const pair = (a: string, b: string) => [a, b].sort().join("|");
+    const drawn = new Set(base.edges.filter((e) => e.rel === "ioc_ioc").map((e) => pair(e.src, e.dst)));
+    const edges = hunt.edges.filter((e) => all.has(e.src) && all.has(e.dst) && !drawn.has(pair(e.src, e.dst)) && !!drawn.add(pair(e.src, e.dst)))
+      .map((e) => ({ src: e.src, dst: e.dst, rel: "ioc_ioc" as const }));
     return { nodes: [...base.nodes, ...nodes], edges: [...base.edges, ...edges] };
   }, [result, hunt]);
 
