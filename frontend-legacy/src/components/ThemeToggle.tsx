@@ -1,26 +1,28 @@
 "use client";
 
-import { Moon, Sun } from "@phosphor-icons/react";
+import { Desktop, Moon, Sun } from "@phosphor-icons/react";
 import { useSyncExternalStore } from "react";
 
-export type ThemeChoice = "dark" | "light";
+export type ThemeChoice = "dark" | "light" | "system";
 const KEY = "theme";
 const listeners = new Set<() => void>();
 
 function read(): ThemeChoice {
   try {
     const value = localStorage.getItem(KEY);
-    return value === "dark" ? "dark" : "light";
+    return value === "dark" || value === "light" ? value : "system";
   } catch {
-    return "light";
+    return "system";
   }
 }
 
 export function applyTheme(choice: ThemeChoice) {
   const root = document.documentElement;
-  root.setAttribute("data-theme", choice);
+  if (choice === "system") root.removeAttribute("data-theme");
+  else root.setAttribute("data-theme", choice);
   try {
-    localStorage.setItem(KEY, choice);
+    if (choice === "system") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, choice);
   } catch {
     /* storage blocked: the choice still applies to this page view */
   }
@@ -28,18 +30,19 @@ export function applyTheme(choice: ThemeChoice) {
 }
 
 /** Inline script for <head>: sets data-theme before the first paint (no flash). */
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("${KEY}");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}`;
+export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 
 const OPTIONS: { value: ThemeChoice; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
   { value: "dark", label: "Dark", Icon: Moon },
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "system", label: "System", Icon: Desktop },
 ];
 
 export function ThemeToggle() {
   const choice = useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
     read,
-    () => "light" as ThemeChoice,
+    () => "system" as ThemeChoice,
   );
   return (
     <div className="theme-toggle" role="radiogroup" aria-label="Colour theme">

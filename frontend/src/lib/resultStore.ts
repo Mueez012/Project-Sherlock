@@ -5,13 +5,17 @@ import type { AnalysisResult } from "@/types/analysis";
 export const RESULT_KEY = "sherklock:last-result";
 const EVENT = "sherklock:result-saved";
 
-export function saveResult(result: AnalysisResult): void {
+/** Returns false when the browser would not store it (storage full or blocked). */
+export function saveResult(result: AnalysisResult): boolean {
+  let stored = true;
   try {
     sessionStorage.setItem(RESULT_KEY, JSON.stringify(result));
   } catch {
+    stored = false;
     /* storage full or blocked: the result page then shows "no analysis yet" */
   }
   window.dispatchEvent(new Event(EVENT));
+  return stored;
 }
 
 /** The stored JSON string (a stable value for useSyncExternalStore), or null. */

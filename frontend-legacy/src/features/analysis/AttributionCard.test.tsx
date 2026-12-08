@@ -49,7 +49,7 @@ describe("AttributionCard", () => {
     for (const hidden of [/pool/i, /member/i, /classifier/i, /fusion/i, /\[ours\]/i, /model 1/i, /new graph nodes/i, /alone/i]) {
       expect(card).not.toMatch(hidden);
     }
-    expect(screen.getByText(/The attribution model reads this report/)).toBeTruthy();
+    expect(screen.getByText(/The CTA model reads the report/)).toBeTruthy();
     // only the paper's nodes (TTP, IOC) are listed: software, victim and word nodes are not shown
     for (const hidden of [/software/i, /victim/i, /word “/i, /ComRAT/]) expect(card).not.toMatch(hidden);
     fireEvent.click(screen.getByRole("button", { name: /^T1105/ }));

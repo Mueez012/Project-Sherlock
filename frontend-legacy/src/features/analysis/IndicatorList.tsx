@@ -13,7 +13,7 @@ export function IndicatorList({ indicators }: { indicators: Indicator[] }) {
     <section className="card" aria-labelledby="indicators-title">
       <div className="card-head">
         <h2 id="indicators-title">Indicators</h2>
-        <p className="muted">{indicators.length} found. Sentence numbers match the report text; an indicator that is
+        <p className="muted">{indicators.length} found. Sentence numbers match the report text below; an indicator that is
           only in a table or list shows that row instead.</p>
       </div>
       {indicators.length ? (

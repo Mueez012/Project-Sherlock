@@ -130,9 +130,10 @@ stored in the persistent `ioc-data` volume. Optional `OTX_API_KEY` and `VT_API_K
 Saved IOC investigations (pick an IOC and a lookup method by hand, run it, grow the IOC graph, resume, export) are
 served by IOC-hunter and reached through the hub at `/api/investigations`; the hub forwards each request unchanged.
 The reference is `services/ioc/docs/api/`. IOC-hunter's terminal workflow uses the same saved investigations when
-run inside the container, for example `docker compose exec ioc ioc-hunter runs`. On the website's result page,
-"Investigate these indicators" starts an investigation from the analysed text and opens it in place (graph,
-lookups, evidence, finish, JSON download); `/investigations` lists and reopens saved ones. A lookup can take minutes;
+run inside the container, for example `docker compose exec ioc ioc-hunter runs`. On the website, a case's
+Indicators screen (`/case/indicators`) starts an investigation from the analysed text in its Finder mode (pick an
+indicator on the graph, run one lookup, see why its results were or were not added); its Hunter mode shows
+IOCHunter (Algorithm 1) running step by step, or a recorded run. A lookup can take minutes;
 the hub sets no time limit on the services' work (only on connecting, 10 s), so each service decides how long it takes.
 
 Settings (modes, ports, the emails-and-CVEs switch) live in `.env`: copy `.env.example` to `.env` and edit it;
@@ -140,6 +141,7 @@ compose reads it automatically and git ignores it.
 
 ```bash
 docker compose up -d --build                                           # website http://localhost:3000, hub :8000
+docker compose -f docker-compose.yml -f docker-compose.legacy.yml up -d --build web-legacy   # the previous website (frontend-legacy/), :3001
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build   # same, TTP on an NVIDIA GPU
 TM_PORT=8080 docker compose up -d --build                              # if port 8000 is taken on this machine
 TM_IMAGE=ghcr.io/<owner>/threatmamba:latest docker compose up -d app   # run a published hub release

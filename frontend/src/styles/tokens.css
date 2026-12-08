@@ -1,12 +1,13 @@
 /*
- * Slate Analyst design tokens: the ONLY file allowed to contain colour values
+ * Everforest (light medium / dark soft) with Nord Frost blue: design tokens: the ONLY file allowed to contain colour values
  * (enforced by stylelint). Contrast ratios are checked by `npm run contrast`.
  * Dark is the default; [data-theme="light"] switches, and "system" follows the OS.
  */
 
 :root {
   /* type */
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-doc: "Source Serif 4", georgia, "Times New Roman", serif;   /* the report on the sheet */
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
   --text-xs: 0.75rem;     /* 12 — minimum anywhere */
   --text-sm: 0.8125rem;   /* 13 */
@@ -20,8 +21,8 @@
   --text-hero: 3.5rem;    /* 56 — hero only */
   --leading-body: 1.6;
   --leading-ui: 1.45;
-  --leading-heading: 1.12;
-  --tracking-heading: -0.025em;
+  --leading-heading: 1.08;
+  --tracking-heading: -0.03em;
   --tracking-eyebrow: 0.06em;
   --measure: 68ch;
 
@@ -37,15 +38,16 @@
   --space-24: 96px;
 
   /* radii */
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-dialog: 8px;
   --radius-pill: 999px;
 
   /* sizes and motion */
   --control-height: 40px;
   --row-height: 44px;
   --page-width: 1280px;
+  --bar-height: 52px;
   --gutter: clamp(16px, 4vw, 48px);
   --duration: 200ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -53,60 +55,94 @@
 
   color-scheme: dark;
 
-  /* colours: dark (default) */
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-raised: #19212c;
-  --border: #2a3442;
-  --border-control: #647186;
-  --text: #e6ebf1;
-  --text-secondary: #a7b2c0;
-  --text-muted: #8492a3;
-  --accent: #5b9bff;
-  --accent-text: #8ab8ff;
-  --on-accent: #0b0f14;
-  --success: #3dbe8b;
-  --warning: #e6a23c;
-  --danger: #f06a62;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 22%);
-  --overlay: rgb(3 6 10 / 72%);
-  --highlight: rgb(91 155 255 / 18%);
-  --highlight-strong: rgb(91 155 255 / 32%);
+  /* colours: Everforest dark soft (the option). Values lightened only where AA contrast needed it. */
+  --bg: #333c43;
+  --surface: #3a464c;          /* the sheet, panels */
+  --surface-raised: #3f4a50;
+  --border: #4d5960;
+  --border-control: #8a978e;
+  --text: #d3c6aa;
+  --text-secondary: #c3bca4;
+  --text-muted: #b0bab0;
+  --accent: #88c0d0;           /* Nord Frost: links, techniques, graph edges */
+  --accent-text: #96c8d6;
+  --on-accent: #2b3339;
+  --success: #a7c080;
+  --warning: #dbbc7f;
+  --danger: #ec9ea0;
+  --shadow: 0 1px 1px rgb(0 0 0 / 14%), 0 8px 24px rgb(0 0 0 / 16%);
+  --overlay: rgb(30 35 38 / 70%);
 
-  /* confidence scale: one hue (accent) at three strengths */
+  /* meaning, the same everywhere: hue for fills and lines, -text for words, tint for chips */
+  --green: #a7c080;            /* match, connection, success */
+  --green-text: #a7c080;
+  --tint-green: #48584e;
+  --yellow: #dbbc7f;           /* indicators */
+  --yellow-text: #dbbc7f;
+  --tint-yellow: #55544a;
+  --orange: #e69875;           /* the verdict, the named group */
+  --orange-text: #e9a384;
+  --tint-orange: #574b47;
+  --purple: #d699b6;           /* tactics */
+  --purple-text: #daa3bd;
+  --tint-purple: #4e4953;
+  --red: #e67e80;              /* errors and misses only */
+  --tint-red: #59464c;
+  --blue: #88c0d0;             /* techniques, links */
+  --tint-blue: #3c5460;
+  --highlight: rgb(219 188 127 / 20%);
+  --highlight-strong: rgb(219 188 127 / 36%);
+
+  /* confidence scale for techniques: blue at three strengths */
   --conf-high-bg: var(--accent);
   --conf-high-text: var(--on-accent);
-  --conf-medium-bg: color-mix(in srgb, var(--accent) 60%, var(--surface));
+  --conf-medium-bg: var(--tint-blue);
   --conf-medium-text: var(--text);
-  --conf-low-bg: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  --conf-low-bg: color-mix(in srgb, var(--accent) 8%, var(--surface));
   --conf-low-text: var(--text);
 }
 
-/* Light theme: explicit choice, or the OS preference when no choice is saved. */
+/* Light theme: Everforest light medium, the default (see THEME_INIT_SCRIPT). Text and accents darkened to pass AA on cream. */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg: #f6f8fb;
-  --surface: #fff;
-  --surface-raised: #eef2f7;
-  --border: #d5dce5;
-  --border-control: #7c8a9c;
-  --text: #0f1722;
-  --text-secondary: #465264;
-  --text-muted: #5d6b7d;
-  --accent: #1f5fd1;
-  --accent-text: #1f5fd1;
-  --on-accent: #fff;
-  --success: #167a55;
-  --warning: #9a5b00;
-  --danger: #c2352d;
-  --shadow: 0 1px 2px rgb(15 23 34 / 6%), 0 8px 24px rgb(15 23 34 / 8%);
-  --overlay: rgb(15 23 34 / 45%);
-  --highlight: rgb(31 95 209 / 12%);
-  --highlight-strong: rgb(31 95 209 / 24%);
-  --conf-medium-bg: color-mix(in srgb, var(--accent) 60%, var(--surface));
-  --conf-medium-text: var(--text);       /* white on the 60% tint would be < 4.5:1 */
-  --conf-low-bg: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  --bg: #fdf6e3;
+  --surface: #fffbef;
+  --surface-raised: #f4f0d9;
+  --border: #e6e2cc;
+  --border-control: #7e8a80;
+  --text: #47545b;
+  --text-secondary: #5c6a72;
+  --text-muted: #646d66;
+  --accent: #4f6f97;
+  --accent-text: #48668c;
+  --on-accent: #fffbef;
+  --success: #5f6e0a;
+  --warning: #806110;
+  --danger: #b74645;
+  --shadow: 0 1px 1px rgb(92 106 114 / 8%), 0 8px 24px rgb(92 106 114 / 10%);
+  --overlay: rgb(71 84 91 / 40%);
+  --green: #8da101;
+  --green-text: #5f6e0a;
+  --tint-green: #f0f1d2;
+  --yellow: #dfa000;
+  --yellow-text: #806110;
+  --tint-yellow: #faedcd;
+  --orange: #f57d26;
+  --orange-text: #9f5926;
+  --tint-orange: #fbe6d0;
+  --purple: #df69ba;
+  --purple-text: #9d5188;
+  --tint-purple: #fae8e2;
+  --red: #f85552;
+  --tint-red: #fde3da;
+  --blue: #5e81ac;
+  --tint-blue: #e9f0e9;
+  --highlight: rgb(223 160 0 / 20%);
+  --highlight-strong: rgb(223 160 0 / 40%);
+  --conf-medium-bg: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  --conf-medium-text: var(--text);
+  --conf-low-bg: color-mix(in srgb, var(--accent) 13%, var(--surface));
   --conf-low-text: var(--text);
 }
 
@@ -114,25 +150,43 @@
   :root:not([data-theme]) {
     color-scheme: light;
 
-    --bg: #f6f8fb;
-    --surface: #fff;
-    --surface-raised: #eef2f7;
-    --border: #d5dce5;
-    --border-control: #7c8a9c;
-    --text: #0f1722;
-    --text-secondary: #465264;
-    --text-muted: #5d6b7d;
-    --accent: #1f5fd1;
-    --accent-text: #1f5fd1;
-    --on-accent: #fff;
-    --success: #167a55;
-    --warning: #9a5b00;
-    --danger: #c2352d;
-    --shadow: 0 1px 2px rgb(15 23 34 / 6%), 0 8px 24px rgb(15 23 34 / 8%);
-    --overlay: rgb(15 23 34 / 45%);
-    --highlight: rgb(31 95 209 / 12%);
-    --highlight-strong: rgb(31 95 209 / 24%);
+    --bg: #fdf6e3;
+    --surface: #fffbef;
+    --surface-raised: #f4f0d9;
+    --border: #e6e2cc;
+    --border-control: #7e8a80;
+    --text: #47545b;
+    --text-secondary: #5c6a72;
+    --text-muted: #646d66;
+    --accent: #4f6f97;
+    --accent-text: #48668c;
+    --on-accent: #fffbef;
+    --success: #5f6e0a;
+    --warning: #806110;
+    --danger: #b74645;
+    --shadow: 0 1px 1px rgb(92 106 114 / 8%), 0 8px 24px rgb(92 106 114 / 10%);
+    --overlay: rgb(71 84 91 / 40%);
+    --green: #8da101;
+    --green-text: #5f6e0a;
+    --tint-green: #f0f1d2;
+    --yellow: #dfa000;
+    --yellow-text: #806110;
+    --tint-yellow: #faedcd;
+    --orange: #f57d26;
+    --orange-text: #9f5926;
+    --tint-orange: #fbe6d0;
+    --purple: #df69ba;
+    --purple-text: #9d5188;
+    --tint-purple: #fae8e2;
+    --red: #f85552;
+    --tint-red: #fde3da;
+    --blue: #5e81ac;
+    --tint-blue: #e9f0e9;
+    --highlight: rgb(223 160 0 / 20%);
+    --highlight-strong: rgb(223 160 0 / 40%);
+    --conf-medium-bg: color-mix(in srgb, var(--accent) 30%, var(--surface));
     --conf-medium-text: var(--text);
-    --conf-low-bg: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    --conf-low-bg: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    --conf-low-text: var(--text);
   }
 }

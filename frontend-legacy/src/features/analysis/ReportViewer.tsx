@@ -67,7 +67,7 @@ export function ReportViewer({ result, focusTechnique, focusSentences = null, fo
     <section className="card report-card" aria-labelledby="report-title">
       <div className="card-head">
         <h2 id="report-title">Report text</h2>
-        <p className="muted">Marked sentences hold a technique or an indicator. Select one to see what was found in it.</p>
+        <p className="muted">Highlighted sentences triggered at least one label or contain an indicator. Select one to see them.</p>
       </div>
       <div className="report-layout">
         <div className="report-text" ref={container}>
@@ -118,7 +118,7 @@ export function ReportViewer({ result, focusTechnique, focusSentences = null, fo
               )}
             </>
           ) : (
-            <p className="muted sentence-hint">Select a marked sentence to see what was found in it.</p>
+            <p className="muted">No sentence selected.</p>
           )}
         </aside>
       </div>

@@ -36,7 +36,7 @@ export function AttributionCard({ attribution, sentences, onShowSentences }: Pro
       <div className="card-head">
         <h2 id="attribution-title">Threat actor attribution</h2>
         <p className="muted">
-          The attribution model reads this report&apos;s knowledge graph and scores each of the 25 threat groups it was
+          The CTA model reads the report&apos;s knowledge graph below and scores each of the 25 threat groups it was
           trained on (D2). It can only name one of those 25 groups.
         </p>
       </div>

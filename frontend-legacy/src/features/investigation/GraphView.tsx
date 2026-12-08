@@ -40,9 +40,9 @@ function computeLayout(graph: Graph, previous: Map<string, XY>): Layout {
   const ids = new Set(points.map((p) => p.id));
   const links = graph.edges.filter((e) => ids.has(e.left) && ids.has(e.right)).map((e) => ({ source: e.left, target: e.right }));
   forceSimulation(points)
-    .force("link", forceLink<Point, { source: string; target: string }>(links).id((p) => p.id).distance(130))
-    .force("charge", forceManyBody().strength(-120).distanceMax(320))
-    .force("collide", forceCollide(38))
+    .force("link", forceLink<Point, { source: string; target: string }>(links).id((p) => p.id).distance(90))
+    .force("charge", forceManyBody().strength(-260))
+    .force("collide", forceCollide(30))
     .force("center", forceCenter(0, 0))
     .stop()
     .tick(300);
