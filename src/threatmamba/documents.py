@@ -401,6 +401,16 @@ def read_plain(data: bytes, markdown: bool = False) -> Document:
     return build(lines, media, warnings=warnings)
 
 
+def _main_block(soup):
+    """The element that holds the report: the <article> or <main> with the most text, or the whole body when
+    none of them holds at least half of the page's text. (Vendor blogs often put small "related post" cards in
+    <article> tags before the report itself, so the first <article> is not necessarily the report.)"""
+    body = soup.body or soup
+    size = lambda el: len(el.get_text(" ", strip=True))  # noqa: E731
+    best = max(soup.find_all(["article", "main"]), key=size, default=None)
+    return best if best is not None and size(best) >= 0.5 * size(body) else body
+
+
 def read_html(data: bytes) -> Document:
     from bs4 import BeautifulSoup
 
@@ -408,7 +418,7 @@ def read_html(data: bytes) -> Document:
     soup = BeautifulSoup(raw, "html.parser")
     for tag in soup(["script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "iframe"]):
         tag.decompose()
-    root = soup.find("article") or soup.find("main") or soup.body or soup
+    root = _main_block(soup)
     lines: list[tuple[str, str]] = []
     for el in root.find_all([*_BLOCK_TAGS, "tr"]):
         if el.name == "tr":

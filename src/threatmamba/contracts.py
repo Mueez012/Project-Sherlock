@@ -110,11 +110,13 @@ class Edge(BaseModel):
 
 
 class CSKG(BaseModel):
-    """Phase 2 output: graphs/<doc_id>.json"""
+    """Phase 2 output: graphs/<doc_id>.json. vectors, when present, maps a node id to its vector: 48 numbers for
+    timeline (Eq. 6) and TTP (Eq. 4) nodes, 768 for IOC nodes (SecureBERT on the IOC's context)."""
 
     doc_id: str
     nodes: list[Node]
     edges: list[Edge]
+    vectors: dict[str, list[float]] = Field(default_factory=dict)
 
 
 class ActorScore(BaseModel):
@@ -125,6 +127,9 @@ class ActorScore(BaseModel):
 class Attribution(BaseModel):
     ranked: list[ActorScore]
     model: str
+    explanation: dict | None = Field(
+        default=None, description="paper Eq. 21-23: the sentences and TTP/IOC nodes that point at the top actor"
+    )
 
 
 class AnalyzeRequest(BaseModel):

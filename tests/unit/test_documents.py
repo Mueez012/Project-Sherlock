@@ -143,6 +143,20 @@ def test_html_is_read_per_block_so_links_do_not_break_sentences():
     assert [k for *_, k in doc.regions] == ["heading", "text"]
 
 
+def test_html_report_is_found_even_after_small_article_cards():
+    report = "<p>" + BODY + "</p>" + "<p>The loader was signed with a stolen certificate and ran as a service.</p>"
+    cards = "".join(f"<article><a href='#'>Related post {i}</a></article>" for i in range(3))
+    html = f"<html><body>{cards}<main><h1>FIN7 returns</h1>{report}</main></body></html>"
+    assert extract_text(html.encode(), "blog.html").text.split("\n") == [
+        "FIN7 returns",
+        BODY,
+        "The loader was signed with a stolen certificate and ran as a service.",
+    ]
+    # a small <main> (e.g. only a page title) does not hide a report written outside it
+    html = f"<html><body><main><h1>Blog</h1></main><div>{report}</div></body></html>"
+    assert BODY in extract_text(html.encode(), "blog.html").text
+
+
 def test_html_table_rows_are_one_line_each():
     html = "<table><tr><th>Indicator</th><th>Role</th></tr><tr><td>evil[.]com</td><td>C2 server</td></tr></table>"
     doc = extract_text(html.encode(), "t.html")

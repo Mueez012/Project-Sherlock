@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import httpx
@@ -14,6 +15,32 @@ NOBODY = "http://127.0.0.1:9"  # nothing listens here: connection refused at onc
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 FIXTURE = json.loads((FIXTURES / "ttp_predict_response.json").read_text())
 IOC_FIXTURE = json.loads((FIXTURES / "ioc_extract_response.json").read_text(encoding="utf-8"))
+TACTIC_ORDER = {"TA0001": 3, "TA0002": 4, "TA0011": 12}
+
+
+def no_cta():  # the TTP service without a trained CTA model
+    return httpx.Response(503, json={"detail": "no CTA model"})
+
+
+def encode_answer(request):
+    """The IOC service's SecureBERT step: a 3-number fake vector per IOC id."""
+    ids = [i["id"] for i in json.loads(request.content)["iocs"]]
+    return httpx.Response(200, json={"dim": 3, "vectors": {i: [0.1, 0.2, 0.3] for i in ids}})
+
+
+def graph_answer(request):
+    """The TTP service's /api/v1/graph: member 0 finds phishing (+ its tactic) in sentence 0."""
+    n = len(json.loads(request.content)["sentences"])
+    return httpx.Response(
+        200,
+        json={
+            "hits": [{"index": 0, "id": "T1566", "p": 0.9}, {"index": 0, "id": "TA0001", "p": 0.8}],
+            "seq_vectors": [{"index": i, "vector": [float(i), 1.0]} for i in range(n)],
+            "ttp_vectors": {"T1566": [5.0, 5.0], "TA0001": [6.0, 6.0]},
+            "attack": {"tactic_order": TACTIC_ORDER, "technique_tactics": {"T1566": ["TA0001"]}},
+            "model": {"member": 0, "threshold": 0.5},
+        },
+    )
 
 
 def test_health_stub_mode(monkeypatch):
@@ -54,6 +81,10 @@ def test_real_ioc_with_stub_ttp_sends_the_original_text(monkeypatch):
     seen = {}
 
     def handler(request):
+        if request.url.path == "/v1/encode":
+            return encode_answer(request)
+        if request.url.path == "/v1/hunt":
+            return httpx.Response(200, json={"hunted": [], "edges": []})
         seen["body"] = json.loads(request.content)
         return httpx.Response(200, json=IOC_FIXTURE["response"])
 
@@ -77,9 +108,58 @@ def test_real_ioc_with_stub_ttp_sends_the_original_text(monkeypatch):
     assert contexts["d41d8cd98f00b204e9800998ecf8427e"] == ["d41d8cd98f00b204e9800998ecf8427e"]
 
 
+def test_iochunter_adds_hunted_iocs_and_ioc_ioc_edges_to_the_cskg(monkeypatch):
+    monkeypatch.setenv("TM_IOC_MODE", "real")
+    hunted_ip = "IOC:ipv4:198.51.100.7"
+    asked = {}
+
+    def handler(request):
+        if request.url.path == "/v1/encode":
+            return encode_answer(request)
+        if request.url.path == "/v1/hunt":
+            asked["hunt"] = json.loads(request.content)
+            first = asked["hunt"]["iocs"][0]["id"]
+            return httpx.Response(
+                200,
+                json={
+                    "hunted": [
+                        {
+                            "id": hunted_ip,
+                            "type": "ipv4",
+                            "value": "198.51.100.7",
+                            "context": ["A record"],
+                            "hunted_by": "rapiddns.domain_to_ipv4",
+                        }
+                    ],
+                    "edges": [{"src": first, "dst": hunted_ip, "rel": "rapiddns.domain_to_ipv4"}],
+                },
+            )
+        return httpx.Response(200, json=IOC_FIXTURE["response"])
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(
+        main, "IOCServiceExtractor", lambda url, timeout, **kw: IOCServiceExtractor(url, timeout, transport, **kw)
+    )
+    r = client.post("/api/analyze", json={"text": IOC_FIXTURE["request"]["text"]})
+    assert r.status_code == 200
+    cskg = r.json()["cskg"]
+    node = next(n for n in cskg["nodes"] if n["id"] == hunted_ip)
+    assert node["attrs"]["hunted_by"] == "rapiddns.domain_to_ipv4" and node["attrs"]["n_sentences"] == 0
+    assert [e for e in cskg["edges"] if e["rel"] == "ioc_ioc"]
+    assert hunted_ip in cskg["vectors"]
+
+
 def test_real_ttp_with_stub_ioc_is_mixed_mode(monkeypatch):
     monkeypatch.setenv("TM_TTP_MODE", "real")
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=FIXTURE))
+    transport = httpx.MockTransport(
+        lambda request: (
+            graph_answer(request)
+            if request.url.path == "/api/v1/graph"
+            else no_cta()
+            if request.url.path == "/api/v1/attribute"
+            else httpx.Response(200, json=FIXTURE)
+        )
+    )
     monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, transport))
     r = client.post("/api/analyze", json={"sentences": ["Spear-phishing email arrived.", "C2 was 10.0.0[.]1."]})
     assert r.status_code == 200
@@ -107,6 +187,54 @@ def test_analyze_returns_contract_shape():
     assert body["attribution"] is None
 
 
+def test_stub_mode_builds_the_cskg_structure_without_vectors():
+    text = "Spear-phishing led to PowerShell. The C2 server was 10.0.0[.]1."
+    g = client.post("/api/analyze", json={"text": text}).json()["cskg"]
+    ids = {n["id"]: n["type"] for n in g["nodes"]}
+    assert ids["S0"] == ids["S1"] == "SEQ" and ids["T1566"] == "TTP" and ids["IOC:ipv4:10.0.0.1"] == "IOC"
+    rels = {(e["src"], e["dst"], e["rel"]) for e in g["edges"]}
+    assert ("S0", "S1", "temporal") in rels
+    assert ("S1", "IOC:ipv4:10.0.0.1", "dependency") in rels
+    assert {e["dst"] for e in g["edges"] if e["src"] == "IOC:ipv4:10.0.0.1" and e["rel"] == "ioc_ttp"} == {
+        "T1566",
+        "T1059",
+        "T1071",
+    }  # 3 nearest techniques
+    assert g["vectors"] == {}  # no model in stub mode
+
+
+def test_real_mode_cskg_uses_the_single_model_and_secure_bert_vectors(monkeypatch):
+    monkeypatch.setenv("TM_MODEL_MODE", "real")
+    ttp = httpx.MockTransport(
+        lambda request: (
+            graph_answer(request)
+            if request.url.path == "/api/v1/graph"
+            else no_cta()
+            if request.url.path == "/api/v1/attribute"
+            else httpx.Response(200, json=FIXTURE)
+        )
+    )
+    ioc = httpx.MockTransport(
+        lambda request: (
+            encode_answer(request)
+            if request.url.path == "/v1/encode"
+            else httpx.Response(200, json=IOC_FIXTURE["response"])
+        )
+    )
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
+    monkeypatch.setattr(
+        main, "IOCServiceExtractor", lambda url, timeout, **kw: IOCServiceExtractor(url, timeout, ioc, **kw)
+    )
+    body = client.post("/api/analyze", json={"text": IOC_FIXTURE["request"]["text"]}).json()
+    g = body["cskg"]
+    # the graph's TTPs come from /graph (member 0), not from /predict's ensemble labels
+    assert {n["id"] for n in g["nodes"] if n["type"] == "TTP"} == {"T1566", "TA0001"}
+    assert ("TA0001", "T1566", "subsumption") in {(e["src"], e["dst"], e["rel"]) for e in g["edges"]}
+    assert g["vectors"]["S1"] == [1.0, 1.0] and g["vectors"]["T1566"] == [5.0, 5.0]
+    iocs = [n["id"] for n in g["nodes"] if n["type"] == "IOC"]
+    assert iocs and all(g["vectors"][i] == [0.1, 0.2, 0.3] for i in iocs)  # every IOC got its SecureBERT vector
+
+
 def test_analyze_uses_given_sentences_unchanged():
     sents = ["J", "Spear-phishing email arrived"]
     r = client.post("/api/analyze", json={"sentences": sents})
@@ -130,3 +258,76 @@ def test_interface_is_served():
 def test_openapi_lists_endpoints():
     paths = client.get("/openapi.json").json()["paths"]
     assert "/api/analyze" in paths and "/health" in paths
+
+
+def test_real_mode_attribution_comes_from_the_ttp_service(monkeypatch):
+    monkeypatch.setenv("TM_MODEL_MODE", "real")
+    sent = {}
+
+    def ttp_handler(request):
+        if request.url.path == "/api/v1/graph":
+            return graph_answer(request)
+        if request.url.path == "/api/v1/attribute":
+            sent.update(json.loads(request.content))
+            return httpx.Response(
+                200,
+                json={
+                    "ranked": [{"actor": "APT29", "score": 0.81}, {"actor": "APT28", "score": 0.1}],
+                    "model": "threatmamba-cta graph pool of 5 + word classifier [ours]",
+                    "explanation": {
+                        "actor": "APT29",
+                        "sentences": [],
+                        "nodes": [
+                            {"id": "WORD:turla", "contribution": 0.3, "sentence_index": 0},
+                            {"id": "SW:S0126:ComRAT", "contribution": 0.2, "sentence_index": 1},
+                            {"id": "VICTIM:Russia", "contribution": 0.1, "sentence_index": 0},
+                            {"id": "T1566", "contribution": 0.05, "sentence_index": 0},
+                            {"id": "IOC:domain:evil.example", "contribution": 0.04, "sentence_index": 1},
+                        ],
+                    },
+                    "components": {
+                        "w_text": 0.8,
+                        "T": 0.05,
+                        "graph": [],
+                        "text": [],
+                        "graph_kind": "pool",
+                        "members": [{"name": "m0", "top": {"actor": "APT29", "score": 0.6}}],
+                    },
+                },
+            )
+        return httpx.Response(200, json=FIXTURE)
+
+    ttp = httpx.MockTransport(ttp_handler)
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
+    monkeypatch.setattr(main, "ioc_mode", lambda: main.Mode.stub)
+    body = client.post("/api/analyze", json={"text": "They sent a phishing email. It ran a script."}).json()
+    assert body["attribution"]["ranked"][0] == {"actor": "APT29", "score": 0.81}
+    assert body["attribution"]["explanation"]["actor"] == "APT29"
+    assert sent["cskg"]["vectors"]["S0"] == [0.0, 1.0]  # the hub sends the CSKG it built, vectors included
+    assert sent["sentences"] == body["sentences"]  # and the timeline sentences, for the fusion's word model
+    # only the paper's answer is passed on: public model name, no per-model breakdown, TTP/IOC nodes only
+    assert body["attribution"]["model"] == "threatmamba-cta"
+    assert "components" not in body["attribution"]
+    assert [n["id"] for n in body["attribution"]["explanation"]["nodes"]] == ["T1566", "IOC:domain:evil.example"]
+    assert not re.search(r"pool|member|classifier|fusion|ours", json.dumps(body["attribution"]), re.I)
+
+
+def test_no_attribution_without_a_trained_cta_model(monkeypatch):
+    monkeypatch.setenv("TM_MODEL_MODE", "real")
+    ttp = httpx.MockTransport(
+        lambda request: (
+            graph_answer(request)
+            if request.url.path == "/api/v1/graph"
+            else no_cta()
+            if request.url.path == "/api/v1/attribute"
+            else httpx.Response(200, json=FIXTURE)
+        )
+    )
+    monkeypatch.setattr(main, "TTPServiceExtractor", lambda url, timeout: TTPServiceExtractor(url, timeout, ttp))
+    monkeypatch.setattr(main, "ioc_mode", lambda: main.Mode.stub)
+    body = client.post("/api/analyze", json={"text": "They sent a phishing email. It ran a script."}).json()
+    assert body["attribution"] is None
+
+
+def test_stub_mode_has_no_attribution():
+    assert client.post("/api/analyze", json={"text": "They sent a phishing email."}).json()["attribution"] is None

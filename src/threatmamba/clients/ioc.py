@@ -16,9 +16,11 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from threatmamba.clients.errors import ServiceError
-from threatmamba.contracts import IOC
+from threatmamba.contracts import IOC, IOCEdge, IOCType
 
 EXTRACT_PATH = "/v1/extract"
+HUNT_PATH = "/v1/hunt"  # IOCHunter, paper Algorithm 1: IOCs found by online lookups and the IOC-IOC edges
+ENCODE_PATH = "/v1/encode"  # the SecureBERT step after the IOC graph (paper Fig. 1): one vector per IOC
 HEALTH_PATH = "/health"
 HEALTH_TIMEOUT_S = 2.0  # the hub's /health probes each service; together they must stay under its healthcheck timeout
 
@@ -39,6 +41,23 @@ class _ExtractResponse(BaseModel):
     iocs: list[_NativeIOC]
     excluded_sections: list[_ExcludedSection] = []
     sentence_matches: list[list[tuple[str, str]]]
+
+
+class _HuntedIOC(BaseModel):
+    id: str
+    type: str
+    value: str
+    context: list[str] = []
+    hunted_by: str = ""
+
+
+class _HuntResponse(BaseModel):
+    hunted: list[_HuntedIOC]
+    edges: list[IOCEdge]
+
+
+class _EncodeResponse(BaseModel):
+    vectors: dict[str, list[float]]
 
 
 class IOCServiceExtractor:
@@ -79,6 +98,55 @@ class IOCServiceExtractor:
             raise ServiceError("ioc", f"{type(e).__name__}: {e}") from e
         except ValidationError as e:
             raise ServiceError("ioc", f"malformed answer: {e.errors()[0]['msg']}") from e
+
+    def hunt(
+        self, items: list[tuple[str, IOC]], max_lookups: int = 60, timeout_s: float = 1800.0
+    ) -> tuple[list[tuple[str, IOC, str]], list[IOCEdge]]:
+        """IOCHunter on one report's IOCs (keyed by node id): (node id, IOC, hunting method) for every IOC it added
+        (no sentence of its own), and the IOC-IOC edges between node ids. Types the hub does not know are dropped."""
+        if len(items) < 2:  # Algorithm 1 line 26 needs another unused candidate: nothing can be admitted
+            return [], []
+        payload = {
+            "iocs": [{"id": key, "type": str(i.type), "value": i.value, "context": i.context} for key, i in items],
+            "max_lookups": max_lookups,
+        }
+        try:
+            with self._client(timeout_s) as client:
+                response = client.post(HUNT_PATH, json=payload)
+                response.raise_for_status()
+            body = _HuntResponse.model_validate_json(response.content)
+        except httpx.HTTPError as e:
+            raise ServiceError("ioc", f"{type(e).__name__}: {e}") from e
+        except ValidationError as e:
+            raise ServiceError("ioc", f"malformed hunt answer: {e.errors()[0]['msg']}") from e
+        known = {t.value for t in IOCType}
+        hunted = [
+            (h.id, IOC(type=h.type, value=h.value, context=h.context, source="IOCHunter"), h.hunted_by)
+            for h in body.hunted
+            if h.type in known
+        ]
+        return hunted, body.edges
+
+    def encode(self, items: list[tuple[str, IOC]]) -> dict[str, list[float]]:
+        """SecureBERT vector of each IOC from its context, keyed by the id given with it."""
+        if not items:
+            return {}
+        payload = {
+            "iocs": [{"id": key, "type": str(i.type), "value": i.value, "context": i.context} for key, i in items]
+        }
+        try:
+            with self._client(self._timeout_s) as client:
+                response = client.post(ENCODE_PATH, json=payload)
+                response.raise_for_status()
+            vectors = _EncodeResponse.model_validate_json(response.content).vectors
+        except httpx.HTTPError as e:
+            raise ServiceError("ioc", f"{type(e).__name__}: {e}") from e
+        except ValidationError as e:
+            raise ServiceError("ioc", f"malformed encode answer: {e.errors()[0]['msg']}") from e
+        missing = [key for key, _ in items if key not in vectors]
+        if missing:
+            raise ServiceError("ioc", f"encode answer has no vector for {missing[0]}")
+        return vectors
 
     @staticmethod
     def _join(sentences: list[str], body: _ExtractResponse) -> list[IOC]:

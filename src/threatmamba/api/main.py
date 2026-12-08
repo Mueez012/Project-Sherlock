@@ -10,6 +10,7 @@ request from TM_TTP_MODE / TM_IOC_MODE (default TM_MODEL_MODE). A real-mode serv
 names it; the hub never falls back to a stub on its own.
 """
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 
@@ -22,12 +23,17 @@ from threatmamba import __version__
 from threatmamba.api.investigations import router as investigation_router
 from threatmamba.attribution import attribute
 from threatmamba.clients import IOCServiceExtractor, ServiceError, TTPServiceExtractor
-from threatmamba.contracts import IOC, AnalyzeRequest, AnalyzeResponse, SentenceSpan
+from threatmamba.contracts import CSKG, IOC, AnalyzeRequest, AnalyzeResponse, SentenceSpan
+from threatmamba.cskg.assemble import TTPPart, assemble_cskg
+from threatmamba.cskg.builder import ioc_id
 from threatmamba.documents import DocumentError, extract_text
 from threatmamba.ioc import IOCExtractor, RegexIOCExtractor
 from threatmamba.settings import (
     Mode,
     ioc_extended_types,
+    ioc_hunt,
+    ioc_hunt_max_lookups,
+    ioc_hunt_timeout_s,
     ioc_mode,
     ioc_timeout_s,
     ioc_url,
@@ -38,6 +44,7 @@ from threatmamba.settings import (
 from threatmamba.text import Unit, attach, segment
 from threatmamba.ttp import KeywordTTPExtractor, TTPExtractor
 
+logger = logging.getLogger(__name__)
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_DOCUMENT_CHARS = 1_000_000
@@ -52,6 +59,10 @@ def _ttp() -> TTPExtractor:
     if ttp_mode() is Mode.real:
         return TTPServiceExtractor(ttp_url(), ttp_timeout_s())
     return _ttp_stub
+
+
+def _ttp_client() -> TTPServiceExtractor | None:
+    return TTPServiceExtractor(ttp_url(), ttp_timeout_s()) if ttp_mode() is Mode.real else None
 
 
 def _ioc() -> IOCExtractor:
@@ -103,6 +114,39 @@ def _onto_timeline(iocs: list[IOC], units: list[Unit], timeline: list[int | None
     return out
 
 
+def _cskg(sentences: list[str], iocs: list[IOC], stub_hits: list) -> CSKG | None:
+    """The report's CSKG (paper III-A): TTP part from the TTP service's single model, IOC vectors from the IOC
+    service's SecureBERT step. In stub mode the stub's hits give the structure, with no vectors."""
+    if not sentences:
+        return None
+    if ttp_mode() is Mode.real:
+        g = TTPServiceExtractor(ttp_url(), ttp_timeout_s()).graph(sentences)
+        ttp = TTPPart(g.hits, g.tactic_order, g.technique_tactics, g.seq_vectors, g.ttp_vectors)
+    else:
+        ttp = TTPPart(stub_hits)
+    vectors: dict[str, list[float]] = {}
+    edges: list = []
+    hunted_by: dict[str, str] = {}
+    if ioc_mode() is Mode.real:
+        service = IOCServiceExtractor(ioc_url(), ioc_timeout_s())
+        unique = {ioc_id(i): i for i in iocs}
+        if ioc_hunt():
+            # IOCHunter (paper III-A1, Algorithm 1): IOCs found online join the graph with their IOC-IOC edges. A
+            # failure (no Groq key, a site down) leaves the report's own IOCs, as the paper's "w/o IOCHunter".
+            try:
+                found, edges = service.hunt(list(unique.items()), ioc_hunt_max_lookups(), ioc_hunt_timeout_s())
+            except ServiceError as e:
+                logger.warning("IOCHunter skipped: %s", e.detail)
+                found = []
+            for node_id, ioc, method in found:
+                if node_id not in unique:
+                    unique[node_id] = ioc
+                    hunted_by[node_id] = method
+            iocs = list(iocs) + [unique[n] for n in hunted_by]
+        vectors = service.encode(list(unique.items()))
+    return assemble_cskg("analysis", len(sentences), ttp, iocs, vectors, edges, hunted_by)
+
+
 def _analyze_text(
     text: str, page_of: Callable[[int], int | None] | None = None, declared_ttps=(), warnings=(), regions=None
 ) -> AnalyzeResponse:
@@ -113,15 +157,18 @@ def _analyze_text(
     try:
         ttps = _ttp().predict(sentences) if sentences else []
         iocs = _ioc().extract([u.text for u in units], text=text) if units else []
+        iocs = _onto_timeline(iocs, units, timeline, text)
+        cskg = _cskg(sentences, iocs, ttps)
+        attribution = attribute(cskg, _ttp_client(), sentences)
     except ServiceError as e:
         raise _service_error(e) from e
     return AnalyzeResponse(
         mode=_mode(),
         sentences=sentences,
         ttps=ttps,
-        iocs=_onto_timeline(iocs, units, timeline, text),
-        cskg=None,
-        attribution=attribute(None),
+        iocs=iocs,
+        cskg=cskg,
+        attribution=attribution,
         text=text,
         spans=[SentenceSpan(start=u.start, end=u.end, page=page_of(u.start) if page_of else None) for u in kept],
         declared_ttps=list(declared_ttps),
@@ -137,10 +184,12 @@ def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
     try:
         ttps = _ttp().predict(req.sentences)
         iocs = _ioc().extract(req.sentences, text=req.text)
+        cskg = _cskg(req.sentences, iocs, ttps)
+        attribution = attribute(cskg, _ttp_client(), req.sentences)
     except ServiceError as e:
         raise _service_error(e) from e
     return AnalyzeResponse(
-        mode=_mode(), sentences=req.sentences, ttps=ttps, iocs=iocs, cskg=None, attribution=attribute(None)
+        mode=_mode(), sentences=req.sentences, ttps=ttps, iocs=iocs, cskg=cskg, attribution=attribution
     )
 
 
