@@ -76,7 +76,7 @@ def check_d1(d1: Path, expected_rows: int, check: Checks) -> None:
         f"D1 labels.json has {N_TECHNIQUES} distinct parent techniques (got {len(techniques)})",
     )
     header = ["Text", *tactics, *techniques]
-    csv.field_size_limit(sys.maxsize)
+    csv.field_size_limit(min(sys.maxsize, 2**31 - 1))  # C long is 32-bit on Windows
     rows: dict[str, int] = {}
     positives = {s: [0] * len(techniques) for s in SPLITS}
     bad_header, bad_rows, empty, undecodable, unlabelled = [], 0, 0, 0, 0
