@@ -17,6 +17,7 @@ import type { AnalysisResult, Attribution, KnowledgeGraph } from "@/types/analys
 
 import { TechniqueBoard } from "./TechniqueBoard";
 
+export const FOCUS_KEY = "sherlock:show-sentences";
 type Tab = "techniques" | "indicators" | "graph" | "attribution";
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 
@@ -59,10 +60,12 @@ function Verdict({ attribution, onOpen }: { attribution: Attribution | null | un
   );
 }
 
-/** The sentences named in the address, /case#s=3,4, or null. */
-function fromHash(): number[] | null {
-  const picked = /^#s=([\d,]+)$/.exec(window.location.hash)?.[1];
-  return picked ? picked.split(",").map(Number) : null;
+/** The sentences the Indicators screen asked to show (IndicatorsScreen saves them before it navigates here), or null. */
+function askedSentences(): number[] | null {
+  try {
+    const picked = JSON.parse(sessionStorage.getItem(FOCUS_KEY) ?? "null") as unknown;
+    return Array.isArray(picked) && picked.length > 0 ? picked.map(Number) : null;
+  } catch { return null; }
 }
 
 function Case({ result }: { result: AnalysisResult }) {
@@ -72,12 +75,12 @@ function Case({ result }: { result: AnalysisResult }) {
   const setTab = (t: Tab) => { setTabState(t); if (t === "graph") setGraphSeen(true); };
   const [wide, setWide] = useState(false);
   const [technique, setTechnique] = useState<string | null>(null);
-  const [sentences, setSentences] = useState<number[] | null>(fromHash);
-  const [nonce, setNonce] = useState(() => (fromHash() ? 1 : 0));
+  const [sentences, setSentences] = useState<number[] | null>(askedSentences);
+  const [nonce, setNonce] = useState(() => (askedSentences() ? 1 : 0));
   const hunt = useStoredHunt(result.id);
-  // Coming back from the Indicators screen with "Show in report" (/case#s=3,4): the hash is read once, into the
-  // first state below, and then removed from the address.
-  useEffect(() => { if (window.location.hash.startsWith("#s=")) window.history.replaceState(null, "", "/case"); }, []);
+  // Coming back from the Indicators screen with "Show in report": the sentences to mark wait in this tab's storage.
+  // They are read once into the first state above, then cleared.
+  useEffect(() => { try { sessionStorage.removeItem(FOCUS_KEY); } catch { /* nothing stored */ } }, []);
 
   const toSheet = () => {
     setWide(false);

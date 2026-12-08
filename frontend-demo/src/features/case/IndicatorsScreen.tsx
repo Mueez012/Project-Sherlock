@@ -10,6 +10,7 @@ import { saveHunt } from "@/lib/huntStore";
 import { useStoredResult } from "@/lib/useStoredResult";
 import type { AnalysisResult } from "@/types/analysis";
 
+import { FOCUS_KEY } from "./CaseWorkspace";
 import { FinderMode } from "./FinderMode";
 import { HunterMode } from "./HunterMode";
 
@@ -34,7 +35,10 @@ function Indicators({ result }: { result: AnalysisResult }) {
   const [mode, setMode] = useState<Mode>("finder");
   const name = result.document.filename ?? "Pasted report";
   // "Show in report" goes back to the case and marks those sentences on the sheet.
-  const showSentences = (indices: number[]) => router.push(indices.length ? `/case#s=${indices.join(",")}` : "/case");
+  const showSentences = (indices: number[]) => {
+    try { sessionStorage.setItem(FOCUS_KEY, JSON.stringify(indices)); } catch { /* the case then opens without a mark */ }
+    router.push("/case");
+  };
   return (
     <div className="app">
       <AppBar>
