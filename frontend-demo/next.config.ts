@@ -11,6 +11,7 @@ const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
 const nextConfig: NextConfig = {
   output: "standalone",   // a self-contained server for the Docker image
   reactStrictMode: true,
+  compress: false,        // Hunter mode reads the hunt line by line; gzip would hold the lines back
   devIndicators: false,   // no floating dev badge (it covered content in screenshots)
   experimental: {
     // Real models can take minutes on a long report, and IOCHunter may hunt for up to IOC_HUNTER_MAX_SECONDS

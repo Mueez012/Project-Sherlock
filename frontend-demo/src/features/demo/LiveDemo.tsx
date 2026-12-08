@@ -9,7 +9,8 @@ import { TacticMatrix } from "@/features/analysis/TacticMatrix";
 import { TechniqueTable } from "@/features/analysis/TechniqueTable";
 import { CskgCard } from "@/features/knowledge-graph/KnowledgeGraphCards";
 import { RESULT_KEY, parseResult, readStoredResult, subscribeToResult } from "@/lib/resultStore";
-import type { AnalysisResult } from "@/types/analysis";
+import type { HuntDone } from "@/lib/api/hunt";
+import type { AnalysisResult, KnowledgeGraph } from "@/types/analysis";
 
 import { IocStep } from "./IocStep";
 import { UploadPanel } from "./UploadPanel";
@@ -60,6 +61,19 @@ function Run({ result }: { result: AnalysisResult }) {
     setNonce((n) => n + 1);
     document.getElementById("report-view")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const [hunt, setHunt] = useState<HuntDone | null>(null);
+  // The report's graph with what Hunter mode found added to the picture. The hub built the graph (and the
+  // attribution) before the hunt, so the hunted indicators have no vector and did not reach the attribution model.
+  const graph = useMemo((): KnowledgeGraph | null => {
+    const base = result.knowledge_graph ?? null;
+    if (!base || !hunt) return base;
+    const known = new Set(base.nodes.map((n) => n.id));
+    const nodes = hunt.hunted.filter((h) => !known.has(h.id)).map((h) => (
+      { id: h.id, kind: "ioc" as const, label: h.value, title: `${h.type}, found by ${h.hunted_by}`, sentence_indices: [] }));
+    const all = new Set([...known, ...nodes.map((n) => n.id)]);
+    const edges = hunt.edges.filter((e) => all.has(e.src) && all.has(e.dst)).map((e) => ({ src: e.src, dst: e.dst, rel: "ioc_ioc" as const }));
+    return { nodes: [...base.nodes, ...nodes], edges: [...base.edges, ...edges] };
+  }, [result, hunt]);
   const { document: doc, summary } = result;
   const facts: [string, string][] = [
     ["Sentences", String(doc.n_sentences)],
@@ -109,13 +123,19 @@ function Run({ result }: { result: AnalysisResult }) {
       <section className="run-step" id="step-ioc" aria-labelledby="step-ioc-title">
         <h2 id="step-ioc-title"><span aria-hidden="true">2</span> IOCs</h2>
         <p className="muted">IOCFinder pulls the indicators out of the text: domains, URLs, IP addresses and file hashes.</p>
-        <IocStep result={result} onShowSentences={showSentences} />
+        <IocStep result={result} onShowSentences={showSentences} onHunted={setHunt} />
       </section>
 
       <section className="run-step" id="step-cskg" aria-labelledby="step-cskg-title">
         <h2 id="step-cskg-title"><span aria-hidden="true">3</span> This report&apos;s graph</h2>
-        {result.knowledge_graph
-          ? <CskgCard graph={result.knowledge_graph} onShowSentences={showSentences} />
+        {hunt && (hunt.hunted.length > 0 || hunt.edges.length > 0) && (
+          <p className="notice">
+            Now showing {hunt.hunted.length} hunted indicator{hunt.hunted.length === 1 ? "" : "s"} and {hunt.edges.length} indicator-to-indicator
+            link{hunt.edges.length === 1 ? "" : "s"} from the Hunter run. The attribution below was computed before the hunt and does not use them.
+          </p>
+        )}
+        {graph
+          ? <CskgCard graph={graph} onShowSentences={showSentences} />
           : <p className="empty-note">The hub returned no graph for this report.</p>}
       </section>
 

@@ -5,22 +5,26 @@ import { useState } from "react";
 import { IndicatorList } from "@/features/analysis/IndicatorList";
 import type { AnalysisResult } from "@/types/analysis";
 
+import type { HuntDone } from "@/lib/api/hunt";
+
 import { FinderMode } from "./FinderMode";
+import { HunterMode } from "./HunterMode";
 
 type Mode = "finder" | "hunter";
 
 interface Props {
   result: AnalysisResult;
   onShowSentences: (indices: number[]) => void;
+  onHunted: (done: HuntDone | null) => void;
 }
 
 const ABOUT: Record<Mode, string> = {
   finder: "Manual. Pick an indicator, pick a lookup, run it. A result joins the graph only if it is another indicator of this same report (Algorithm 1, line 26).",
-  hunter: "Automatic. Algorithm 1 chooses the lookups itself, five rounds per indicator, and applies the same rule.",
+  hunter: "Automatic. Algorithm 1 chooses the lookups itself, five rounds per indicator, and applies the same rule. Every step is shown as it happens.",
 };
 
 /** The IOC step: what IOCFinder found in the report, then the Finder / Hunter switch for looking them up online. */
-export function IocStep({ result, onShowSentences }: Props) {
+export function IocStep({ result, onShowSentences, onHunted }: Props) {
   const [mode, setMode] = useState<Mode>("finder");
   return (
     <>
@@ -43,9 +47,7 @@ export function IocStep({ result, onShowSentences }: Props) {
         </div>
         {/* Both stay mounted, so switching modes never loses a graph or a running lookup. */}
         <div hidden={mode !== "finder"}><FinderMode result={result} onShowSentences={onShowSentences} /></div>
-        <div hidden={mode !== "hunter"}>
-          <p className="empty-note">Hunter mode is being wired to the IOC service. Use Finder for now.</p>
-        </div>
+        <div hidden={mode !== "hunter"}><HunterMode result={result} onHunted={onHunted} /></div>
       </section>
     </>
   );
